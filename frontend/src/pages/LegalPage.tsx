@@ -11,7 +11,7 @@ const content = {
     intro: "We keep your information focused on running a trustworthy agricultural marketplace.",
     sections: [
       ["Information we collect", "We collect account details, profile information, marketplace activity, orders, and messages you choose to send us. Payment details are handled by our payment provider and are not stored as raw card data by ನೇಗಿಲುai."],
-      ["How we use information", "We use information to authenticate accounts, connect buyers and farmers, process orders, provide predictions, prevent fraud, and improve the service. We do not sell personal information."],
+      ["How we use information", "We use information to authenticate accounts, connect buyers and farmers, process orders, provide marketplace insights, prevent fraud, and improve the service. We do not sell personal information."],
       ["Your choices", "You can update profile information, request account deletion, or contact us about your data. Essential storage keeps authentication and cart workflows working; optional analytics is enabled only after consent."],
       ["Security and retention", "We use access controls, encrypted transport in production, and provider safeguards. We retain information only as long as needed for the service, legal obligations, and dispute resolution."],
       ["Contact", "For privacy questions, contact the platform team at privacy@negiluai.example. Replace this placeholder with your production privacy mailbox before launch."],
@@ -24,7 +24,7 @@ const content = {
     sections: [
       ["Using the service", "You must provide accurate account information, keep your credentials private, and use the service lawfully. You are responsible for activity performed through your account."],
       ["Marketplace listings", "Farmers are responsible for truthful descriptions, availability, quality, compliance, and fulfillment. Buyers are responsible for accurate delivery information and timely payment."],
-      ["AI information", "Price and yield predictions are estimates for planning, not financial, agronomic, or legal advice. You remain responsible for decisions made using these tools."],
+      ["Market insights", "Displayed marketplace prices and demand signals are based on listings and paid transactions. They are not official mandi prices or agronomic advice. Forecasts will be shown only when a validated model is connected."],
       ["Payments and cancellations", "Payments may be processed by third-party providers. Orders, refunds, cancellations, and delivery terms are shown at checkout or in the applicable order workflow."],
       ["Contact and changes", "We may update these terms as the service changes. Continued use after an update means you accept the revised terms. Questions can be sent to support@negiluai.example."],
     ],

@@ -1,6 +1,9 @@
 import { request } from "./api/client"
 import type { AuthResponse, Profile, RegisterInput } from "./types/auth"
 import type { Product, ProductImage, ProductInput, Review } from "./types/product"
+import type { MarketInsightsData } from "./types/marketInsights"
+
+export type MarketInsightCrop = MarketInsightsData & { key: string; category: string }
 
 export type ApiProduct = {
   id: number
@@ -67,7 +70,6 @@ export type ApiWishlistItem = {
   product_details?: ApiProduct
   created_at: string
 }
-export type BaselinePrediction = { prediction: number; unit: string; model_type: "baseline"; disclaimer: string }
 
 /** Dashboard endpoints may be deliberately unpaginated; normalize both response shapes at their boundary. */
 export function resultsOf<T>(response: T[] | { results?: T[] } | null | undefined): T[] {
@@ -107,7 +109,7 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
 
   // Cart
   cart: (token?: string | undefined | null) => request<ApiCart>("/carts/current/", withToken(token)),
-  addCartItem: (token: string | undefined | null, product: number) => request<ApiCartItem>("/cart-items/", { method: "POST", body: JSON.stringify({ product, quantity: 1 }), ...withToken(token) }),
+  addCartItem: (token: string | undefined | null, product: number, quantity = 1) => request<ApiCartItem>("/cart-items/", { method: "POST", body: JSON.stringify({ product, quantity }), ...withToken(token) }),
   updateCartItem: (token: string | undefined | null, id: number, quantity: number) => request<ApiCartItem>(`/cart-items/${id}/`, { method: "PATCH", body: JSON.stringify({ quantity }), ...withToken(token) }),
   deleteCartItem: (token: string | undefined | null, id: number) => request<void>(`/cart-items/${id}/`, { method: "DELETE", ...withToken(token) }),
 
@@ -119,10 +121,6 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
   verifyPayment: (id: number, data: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => request<{ message: string; order_id: number; order_status: ApiOrder["status"]; payment_status: string }>(`/orders/${id}/verify-payment/`, { method: "POST", body: JSON.stringify(data) }),
   cancelOrder: (id: number) => request<{ message: string; order_status: string }>(`/orders/${id}/cancel/`, { method: "POST" }),
   transitionFarmerOrder: (id: number, data: { status: "processing" | "shipped" | "delivered"; courier_name?: string; tracking_id?: string }) => request<ApiOrder>(`/farmer/orders/${id}/transition/`, { method: "POST", body: JSON.stringify(data) }),
-
-  // Predictions are proxied by Django; the browser never calls the ML service directly.
-  predictYield: (data: { crop: string; area_hectares: number; previous_yield_t_per_hectare?: number; season?: "kharif" | "rabi" | "zaid" }) => request<BaselinePrediction>("/predictions/yield/", { method: "POST", body: JSON.stringify(data) }),
-  predictPrice: (data: { crop: string; location: string; season?: "kharif" | "rabi" | "zaid" }) => request<BaselinePrediction>("/predictions/price/", { method: "POST", body: JSON.stringify(data) }),
 
   // Farmer product management
   createProduct: (data: ProductInput) => request<Product>("/products/", { method: "POST", body: JSON.stringify(data) }),
@@ -141,6 +139,9 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
   farmerOverview: () => request<FarmerOverview>("/dashboard/farmer/overview/"),
   farmerProducts: (params?: URLSearchParams) => request<ApiProduct[] | ProductListResponse>(`/dashboard/farmer/products/${params ? `?${params}` : ""}`),
   farmerSales: (params?: URLSearchParams) => request<{ count: number; results: FarmerSaleItem[] }>(`/dashboard/farmer/sales/${params ? `?${params}` : ""}`),
+  farmerMarketInsights: () => request<MarketInsightsData>("/dashboard/farmer/market-insights/"),
+  farmerMarketInsightCrops: () => request<{ updated_at: string; source_status: "connected" | "not_connected"; items: MarketInsightCrop[] }>("/dashboard/farmer/market-insights/crops/", { cache: "no-store" }),
+  farmerWeatherAlerts: () => request<KarnatakaWeatherAlerts>("/dashboard/farmer/weather-alerts/", { cache: "no-store" }),
 
   // Consumer Dashboard
   consumerOverview: () => request<{ total_orders: number; total_spent: string; wishlist_count: number; cart_count: number }>("/dashboard/consumer/overview/"),
@@ -151,3 +152,6 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
   adminVerifyFarmer: (userId: number) => request<{ status: string; is_verified: boolean }>(`/dashboard/admin/users/${userId}/verify/`, { method: "POST" }),
   adminApproveProduct: (productId: number, approval_status: "approved" | "rejected" | "pending" = "approved", moderation_note = "") => request<{ status: string; approval_status: string; moderation_note: string }>(`/dashboard/admin/products/${productId}/approve/`, { method: "POST", body: JSON.stringify({ status: approval_status, moderation_note }) }),
 }
+
+export type KarnatakaWeatherAlert = { name: string; level: "green" | "yellow" | "orange" | "red"; label: string; reason: string; temperature: number | null; humidity: number | null; wind_kmh: number | null; rain_probability: number | null; rain_mm: number | null; gust_kmh: number | null }
+export type KarnatakaWeatherAlerts = { updated_at: string; source: string; available: boolean; official: boolean; counts?: Partial<Record<KarnatakaWeatherAlert["level"], number>>; districts: KarnatakaWeatherAlert[] }

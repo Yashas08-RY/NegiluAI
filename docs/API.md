@@ -94,16 +94,13 @@ The generated OpenAPI schema is available at `GET /schema/`; Swagger UI is at
 `GET /docs/`. Both paths are relative to the API base URL (for example,
 `http://127.0.0.1:8000/api/docs/`).
 
-## Baseline predictions
+## Farmer market insights
 
 | Method | Endpoint | Access | Purpose |
 | --- | --- | --- | --- |
-| POST | `/predictions/yield/` | Signed in | Proxy a baseline yield calculation. Body: `crop`, `area_hectares`, optional `previous_yield_t_per_hectare`, `season` (`kharif`, `rabi`, `zaid`). |
-| POST | `/predictions/price/` | Signed in | Proxy a baseline price response. Body: `crop`, `location`, optional `season`. |
+| GET | `/dashboard/farmer/market-insights/` | Farmer | Automatically returns marketplace listing prices, paid-sale history and demand signals, and demand-ranked crops. The farmer and crop context are inferred from the authenticated account; the browser sends no prediction inputs. |
 
-Both return `prediction`, `unit`, `model_type` (`baseline`), and a disclaimer.
-The React client calls these Django endpoints, never the internal FastAPI service.
-An unavailable ML service produces `503`; a malformed upstream response produces `502`.
+Current prices are medians of approved available marketplace listings, not official mandi quotes. Historical prices and demand signals use paid marketplace orders. Django sends weekly aggregates to FastAPI automatically; its current untrained linear-trend baseline returns forecasts only when at least six weeks of observations exist. The ML response contract also supports `available` for a trained/validated model. The UI labels baseline forecasts and reports unavailable/insufficient data without sample fallback. Crop rankings are marketplace demand signals, not agronomic guidance. See [MARKET_INSIGHTS_UI_CONTRACT.md](MARKET_INSIGHTS_UI_CONTRACT.md) for field definitions and the ML replacement contract.
 
 ## Reservation maintenance
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { User, Lock, MapPin, CreditCard, Clock, Edit, Shield, ChevronRight, Plus, Trash, Loader2, Mail } from 'lucide-react';
+import { User, Lock, MapPin, CreditCard, Clock, Edit, Shield, ChevronRight, Loader2, Mail } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
 import { navigate } from '../navigation';
@@ -243,38 +243,17 @@ export default function ProfilePage() {
 
       case 'addresses':
         return (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-serif text-forest flex items-center">
-                <MapPin className="w-6 h-6 mr-3 text-leaf" />
-                Saved Addresses
-              </h2>
-              <button onClick={() => showToast('Add address modal coming soon')} className="flex items-center text-sm font-medium text-cream bg-forest px-4 py-2 rounded-full hover:bg-forest-600 transition-colors">
-                <Plus className="w-4 h-4 mr-1" />
-                Add New
-              </button>
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[1, 2].map((addr) => (
-                <div key={addr} className="bg-white rounded-3xl p-6 shadow-sm border border-charcoal/10 relative group">
-                  <div className="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity flex space-x-2">
-                    <button className="p-2 bg-sand rounded-full text-charcoal/60 hover:text-forest"><Edit className="w-4 h-4" /></button>
-                    <button className="p-2 bg-red-50 rounded-full text-red-500 hover:text-red-600"><Trash className="w-4 h-4" /></button>
-                  </div>
-                  <div className="flex items-center space-x-2 mb-3">
-                    <span className="px-2 py-1 bg-leaf/10 text-leaf text-xs font-bold rounded uppercase tracking-wider">{addr === 1 ? 'Home' : 'Office'}</span>
-                    {addr === 1 && <span className="text-xs text-charcoal/50 font-medium">Default</span>}
-                  </div>
-                  <p className="font-medium text-charcoal mb-1">{user.username}</p>
-                  <p className="text-charcoal/70 text-sm font-sans mb-3 line-clamp-2">
-                    {addr === 1 ? '123 Farm View Road, Agri Layout, Phase 1' : '456 Business Park, Block C'}
-                    <br />
-                    Bangalore, Karnataka - 560001
-                  </p>
-                  <p className="text-sm font-medium text-charcoal/80">+91 98765 43210</p>
-                </div>
-              ))}
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl border border-charcoal/10 bg-white p-6 shadow-sm md:p-8">
+            <h2 className="flex items-center text-2xl font-serif text-forest">
+              <MapPin className="mr-3 h-6 w-6 text-leaf" /> Delivery addresses
+            </h2>
+            <div className="mt-8 rounded-2xl border border-dashed border-charcoal/15 bg-sand/30 px-6 py-10 text-center">
+              <MapPin className="mx-auto h-8 w-8 text-forest/50" />
+              <h3 className="mt-3 font-semibold text-charcoal">No saved addresses</h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-charcoal/60">
+                You can enter a delivery address securely during checkout. Saved address management is not available yet.
+              </p>
+              {role === 'consumer' && <button onClick={() => navigate('/cart')} className="mt-5 rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-cream transition hover:bg-forest-600">Go to your cart</button>}
             </div>
           </motion.div>
         );
@@ -287,34 +266,23 @@ export default function ProfilePage() {
             </div>
             <h2 className="text-2xl font-serif text-forest mb-4">Payment Methods</h2>
             <p className="text-charcoal/60 max-w-md mx-auto mb-8 font-sans">
-              Manage your saved cards and UPI IDs for faster checkout. Razorpay integration coming soon.
+              Payments are handled securely by Razorpay during checkout. Card and UPI details are not stored in your NegiluAI profile.
             </p>
-            <button disabled className="px-6 py-3 bg-sand text-charcoal/50 rounded-xl font-medium cursor-not-allowed">
-              Add Payment Method
-            </button>
+            {role === 'consumer' && <button onClick={() => navigate('/cart')} className="rounded-full bg-forest px-6 py-3 font-medium text-cream transition hover:bg-forest-600">Continue to checkout</button>}
           </motion.div>
         );
 
       case 'activity':
-        const activities = [
-          { title: 'Placed an order', time: '2 hours ago', type: 'order' },
-          { title: 'Updated profile picture', time: 'Yesterday', type: 'profile' },
-          { title: 'Logged in from new device', time: 'Oct 12, 2023', type: 'auth' },
-        ];
         return (
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-charcoal/10">
             <h2 className="text-2xl font-serif text-forest flex items-center mb-8">
               <Clock className="w-6 h-6 mr-3 text-leaf" />
               Recent Activity
             </h2>
-            <div className="relative border-l-2 border-sand ml-4 space-y-8">
-              {activities.map((act, i) => (
-                <div key={i} className="relative pl-8">
-                  <div className="absolute -left-[9px] top-1 w-4 h-4 rounded-full bg-leaf border-4 border-white shadow-sm" />
-                  <p className="font-medium text-charcoal text-lg">{act.title}</p>
-                  <p className="text-sm text-charcoal/50 font-sans mt-1">{act.time}</p>
-                </div>
-              ))}
+            <div className="rounded-2xl border border-dashed border-charcoal/15 bg-sand/30 px-6 py-10 text-center">
+              <Clock className="mx-auto h-8 w-8 text-forest/50" />
+              <p className="mt-3 font-semibold text-charcoal">Activity history is not available yet</p>
+              <p className="mt-2 text-sm text-charcoal/60">Your orders and listing updates are available in their respective dashboard pages.</p>
             </div>
           </motion.div>
         );

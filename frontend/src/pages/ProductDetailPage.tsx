@@ -11,7 +11,7 @@ export default function ProductDetailPage({
   productId: number; 
   onNavigate: (path: string) => void;
 }) {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated, role } = useAuth();
   const [product, setProduct] = useState<ApiProduct | null>(null);
   const [reviews, setReviews] = useState<any[]>([]);
   const [relatedProducts, setRelatedProducts] = useState<ApiProduct[]>([]);
@@ -23,15 +23,21 @@ export default function ProductDetailPage({
   const [reviewComment, setReviewComment] = useState("");
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [addingToCart, setAddingToCart] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     async function loadData() {
       setLoading(true);
+      setProduct(null);
+      setMainImage(null);
+      setQuantity(1);
+      setNotice("");
+      setReviews([]);
+      setRelatedProducts([]);
       try {
         const prod = await api.productDetail(productId);
         setProduct(prod);
         
-        // Mocking images if none provided in the product object for demo purposes
         const images = prod.images || [];
         if (images.length > 0) {
           const primary = images.find((i: any) => i.is_primary);
@@ -51,6 +57,7 @@ export default function ProductDetailPage({
         );
       } catch (err) {
         console.error("Failed to load product details", err);
+        setProduct(null);
       } finally {
         setLoading(false);
       }
@@ -58,18 +65,27 @@ export default function ProductDetailPage({
     loadData();
   }, [productId]);
 
-  const handleAddToCart = async () => {
+  const handleCartAction = async (goToCart = false) => {
     if (!isAuthenticated) {
-      alert("Please login to add to cart");
+      onNavigate(`/login?next=${encodeURIComponent(`/products/${productId}`)}`);
+      return;
+    }
+    if (role !== "consumer") {
+      setNotice("Only consumer accounts can purchase produce.");
       return;
     }
     setAddingToCart(true);
+    setNotice("");
     try {
-      await api.addCartItem(null, productId);
-      alert("Added to cart!");
+      await api.addCartItem(null, productId, quantity);
+      if (goToCart) {
+        onNavigate("/cart");
+        return;
+      }
+      setNotice(`${quantity} ${product?.unit || "unit"}${quantity === 1 ? "" : "s"} added to your cart.`);
     } catch (err) {
       console.error(err);
-      alert("Failed to add to cart");
+      setNotice(err instanceof Error ? err.message : "Unable to add this item to your cart.");
     } finally {
       setAddingToCart(false);
     }
@@ -85,9 +101,10 @@ export default function ProductDetailPage({
       setReviews(Array.isArray(revs) ? revs : []);
       setReviewComment("");
       setReviewRating(5);
+      setNotice("Your review has been saved.");
     } catch (err) {
       console.error(err);
-      alert("Failed to submit review");
+      setNotice(err instanceof Error ? err.message : "Unable to submit your review.");
     } finally {
       setIsSubmittingReview(false);
     }
@@ -104,12 +121,18 @@ export default function ProductDetailPage({
   if (!product) {
     return (
       <div className="flex h-96 items-center justify-center bg-cream">
-        <p className="text-xl font-serif text-forest">Product not found</p>
+        <div className="text-center">
+          <p className="font-serif text-xl text-forest">Product details are unavailable</p>
+          <p className="mt-2 text-sm text-charcoal/60">The listing may have been removed, or the service may be temporarily unavailable.</p>
+          <button onClick={() => onNavigate("/products")} className="mt-5 rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-cream">Back to marketplace</button>
+        </div>
       </div>
     );
   }
 
   const images = product.images?.map((i: any) => i.image) || [];
+  const stock = Number(product.quantity) || 0;
+  const averageRating = Number(product.average_rating) || 0;
 
   return (
     <div className="min-h-screen bg-cream px-4 py-8 md:px-8">
@@ -164,13 +187,13 @@ export default function ProductDetailPage({
               </span>
               <h1 className="mt-4 font-serif text-4xl text-forest">{product.name}</h1>
               
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex items-center gap-2" aria-label={`${averageRating.toFixed(1)} out of 5 from ${reviews.length} reviews`}>
                 <div className="flex text-harvest">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className="h-5 w-5 fill-current" />
+                    <Star key={star} className={`h-5 w-5 ${star <= Math.round(averageRating) ? "fill-current" : "text-sand-300"}`} />
                   ))}
                 </div>
-                <span className="text-sm text-charcoal/60">({reviews.length} reviews)</span>
+                <span className="text-sm text-charcoal/60">{reviews.length ? `${averageRating.toFixed(1)} · ${reviews.length} review${reviews.length === 1 ? "" : "s"}` : "No reviews yet"}</span>
               </div>
             </div>
 
@@ -182,37 +205,35 @@ export default function ProductDetailPage({
 
             <div className="flex items-center gap-2 text-charcoal/70">
               <MapPin className="h-5 w-5" />
-              <span>{(product as any).location || "Local Farm"}</span>
+              <span>{product.location || "Location not provided"}</span>
             </div>
 
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="font-medium text-forest">Stock Available</span>
-                <span className="text-charcoal/70">{product.quantity || 0} units</span>
+                <span className="text-charcoal/70">{stock} {product.unit || "units"}</span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-sand-200">
-                <div 
-                  className="h-full bg-leaf transition-all" 
-                  style={{ width: `${Math.min(((product.quantity || 0) / 100) * 100, 100)}%` }}
-                />
-              </div>
+              {!product.is_available || stock <= 0 ? <p className="text-sm font-medium text-clay">Currently out of stock</p> : <p className="text-xs text-charcoal/50">Stock is updated by the farmer.</p>}
             </div>
 
             <p className="text-charcoal/80 leading-relaxed">
-              {product.description || "Fresh, high-quality produce straight from the farm. Grown with care and harvested at peak ripeness for the best flavor and nutritional value."}
+              {product.description || "The farmer has not added a product description yet."}
             </p>
 
             <div className="mt-4 flex items-center gap-6">
               <div className="flex items-center gap-4 rounded-full border border-charcoal/20 bg-white px-4 py-2">
                 <button 
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  aria-label="Decrease quantity"
                   className="text-charcoal hover:text-forest transition-colors"
                 >
                   <Minus className="h-5 w-5" />
                 </button>
                 <span className="w-8 text-center font-medium">{quantity}</span>
                 <button 
-                  onClick={() => setQuantity(quantity + 1)}
+                  onClick={() => setQuantity(Math.min(stock, quantity + 1))}
+                  disabled={quantity >= stock || stock <= 0}
+                  aria-label="Increase quantity"
                   className="text-charcoal hover:text-forest transition-colors"
                 >
                   <Plus className="h-5 w-5" />
@@ -221,16 +242,17 @@ export default function ProductDetailPage({
 
               <div className="flex flex-1 gap-4">
                 <button 
-                  onClick={handleAddToCart}
-                  disabled={addingToCart || !product.quantity}
+                  onClick={() => handleCartAction()}
+                  disabled={addingToCart || !product.is_available || stock <= 0}
                   className="flex flex-1 items-center justify-center gap-2 rounded-full bg-forest py-3 text-cream hover:bg-forest-600 disabled:opacity-50 transition-colors"
                 >
                   {addingToCart ? <Loader2 className="h-5 w-5 animate-spin" /> : <ShoppingCart className="h-5 w-5" />}
                   Add to Cart
                 </button>
                 <button 
-                  onClick={() => onNavigate('/checkout')}
-                  className="flex-1 rounded-full border-2 border-forest py-3 font-medium text-forest hover:bg-forest/5 transition-colors"
+                  onClick={() => handleCartAction(true)}
+                  disabled={addingToCart || !product.is_available || stock <= 0}
+                  className="flex-1 rounded-full border-2 border-forest py-3 font-medium text-forest transition-colors hover:bg-forest/5 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Buy Now
                 </button>
@@ -241,18 +263,16 @@ export default function ProductDetailPage({
             <div className="mt-4 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-sm">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-serif text-lg text-forest">{product.farmer?.username || "Green Valley Farms"}</h3>
+                  <h3 className="font-serif text-lg text-forest">{product.farmer?.farmer_profile?.farm_name || product.farmer?.username || "Farmer"}</h3>
                   <div className="flex items-center gap-2 mt-1">
                     {product.farmer?.farmer_profile?.is_verified && <><ShieldCheck className="h-4 w-4 text-leaf" /><span className="text-sm text-leaf font-medium">Verified Farmer</span></>}
                     {product.farmer?.farmer_profile?.is_verified && product.farmer?.farmer_profile?.organic_certified && <span className="text-sm text-charcoal/50">•</span>}
                     {product.farmer?.farmer_profile?.organic_certified && <span className="text-sm text-clay">Organic Certified</span>}
                   </div>
                 </div>
-                <button className="text-sm font-medium text-forest underline underline-offset-4 hover:text-leaf">
-                  View Farmer
-                </button>
               </div>
             </div>
+            {notice && <p role="status" className="rounded-xl border border-forest/15 bg-forest/5 px-4 py-3 text-sm text-forest">{notice}</p>}
           </motion.div>
         </div>
 
@@ -268,11 +288,11 @@ export default function ProductDetailPage({
                   <div key={idx} className="rounded-2xl border border-charcoal/10 bg-white p-6">
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-medium text-forest">{review.username || "User"}</span>
-                      <span className="text-sm text-charcoal/50">{new Date(review.created_at || Date.now()).toLocaleDateString()}</span>
+                      <span className="text-sm text-charcoal/50">{review.created_at ? new Date(review.created_at).toLocaleDateString() : "Date not provided"}</span>
                     </div>
                     <div className="flex text-harvest mb-3">
                       {Array.from({ length: 5 }).map((_, i) => (
-                        <Star key={i} className={`h-4 w-4 ${i < (review.rating || 5) ? 'fill-current' : 'text-sand-200'}`} />
+                        <Star key={i} className={`h-4 w-4 ${i < (Number(review.rating) || 0) ? 'fill-current' : 'text-sand-200'}`} />
                       ))}
                     </div>
                     <p className="text-charcoal/80">{review.comment}</p>
@@ -283,7 +303,7 @@ export default function ProductDetailPage({
 
             <div className="rounded-2xl border border-charcoal/10 bg-white p-6 h-fit">
               <h3 className="font-serif text-xl text-forest mb-4">Write a Review</h3>
-              {isAuthenticated ? (
+              {isAuthenticated && role === "consumer" ? (
                 <form onSubmit={handleSubmitReview} className="space-y-4">
                   <div>
                     <label className="block text-sm text-charcoal/70 mb-2">Rating</label>
@@ -320,11 +340,13 @@ export default function ProductDetailPage({
                     Submit Review
                   </button>
                 </form>
+              ) : isAuthenticated ? (
+                <p className="py-6 text-center text-sm leading-relaxed text-charcoal/65">Reviews can be submitted by consumers after a delivered purchase.</p>
               ) : (
                 <div className="text-center py-6">
                   <p className="text-charcoal/70 mb-4">Please log in to write a review.</p>
                   <button 
-                    onClick={() => onNavigate('/login')}
+                    onClick={() => onNavigate(`/login?next=${encodeURIComponent(`/products/${productId}`)}`)}
                     className="rounded-full bg-forest px-6 py-2 text-cream hover:bg-forest-600"
                   >
                     Login

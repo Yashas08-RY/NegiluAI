@@ -1,6 +1,6 @@
 # ನೇಗಿಲುai (NegiluAI) — Complete Project Documentation
 
-**Project type:** Role-based agricultural marketplace with crop-intelligence endpoints  
+**Project type:** Role-based agricultural marketplace with automatic farmer market insights
 **Version:** 1.0  
 **Primary users:** Farmers, consumers, and administrators  
 **Technology:** React + TypeScript, Django REST Framework, FastAPI, PostgreSQL/SQLite, Razorpay
@@ -9,7 +9,7 @@
 
 NegiluAI is a digital agricultural marketplace intended to connect farmers directly with consumers. Farmers maintain farm profiles, list produce, manage product images, and fulfil orders. Consumers discover approved listings, save products, maintain a cart, pay for orders, track fulfilment, and leave reviews after delivery. Administrators verify farmer accounts and moderate product listings to support marketplace trust.
 
-The system also includes authenticated crop-intelligence endpoints for yield and price requests. The current prediction service is a transparent **baseline implementation**, not a trained or validated machine-learning model. It must not be presented as an accurate forecasting system until documented datasets, evaluation, and trained models are added.
+The farmer workspace includes an authenticated automatic Market & crop insights page. It derives current listing-price comparisons, paid-sale history/demand signals, and guarded linear-trend baselines from marketplace records. The baseline is untrained and disclosed as such; the external data/ML team can replace it with a validated model. Crop signals are not soil-based agronomic advice.
 
 ## 2. Objectives
 
@@ -59,7 +59,7 @@ flowchart TB
 - The browser calls Django only; it never calls the FastAPI service directly.
 - Django owns validation, permissions, payment verification, transactions, and persistent data.
 - The React single-page application is responsible for presentation and client-side session handling.
-- The ML service is independently deployable so a real model can later replace the baseline without changing the browser contract.
+- The ML service is independently deployable; its current trend baseline can be replaced without changing the browser contract.
 - Configuration and secrets are supplied through environment variables rather than committed frontend code.
 
 ## 5. Technology stack
@@ -74,7 +74,7 @@ flowchart TB
 | Media | Pillow + Django media storage | Product and farmer profile images |
 | Payments | Razorpay Python SDK | Payment order creation, signature verification, webhooks |
 | API documentation | drf-spectacular | OpenAPI schema and Swagger UI |
-| ML service | FastAPI, Pydantic, Uvicorn | Internal baseline prediction endpoints |
+| ML service | FastAPI, Uvicorn | Health/model metadata and weekly trend-baseline forecasts; validated model pending |
 
 ## 6. Repository structure
 
@@ -92,8 +92,8 @@ agritrade/
 │   ├── users/                Identity, profiles, password reset
 │   ├── products/             Listings, images, wishlist, reviews
 │   ├── orders/               Cart, checkout, payment, fulfilment
-│   └── dashboard/            Role dashboards and ML proxy
-├── ml-service/               Internal FastAPI baseline service
+│   └── dashboard/            Role dashboards and automatic market insights
+├── ml-service/               FastAPI health, model metadata and forecast service
 └── docs/                     API, deployment, technical, and project docs
 ```
 
@@ -133,13 +133,11 @@ agritrade/
 3. Shipping requires a courier name and tracking ID; shipping and delivery timestamps are recorded.
 4. A consumer may create or update one review per product only after having a delivered purchase.
 
-### 7.5 Prediction requests
+### 7.5 Automatic market insights
 
-1. A signed-in user sends a yield or price request to Django.
-2. Django validates the request and calls the internal FastAPI service with a short timeout.
-3. Django returns the normalized response to the frontend, or a `502`/`503` error if the service response is invalid/unavailable.
-
-The baseline yield result is area × supplied historical yield (or 1 tonne/hectare when omitted). The baseline price result is deliberately `0.0 INR per kg`; it is a placeholder, not a market forecast.
+1. An authenticated farmer opens Market & crop insights; React calls `GET /api/dashboard/farmer/market-insights/` without crop or prediction inputs.
+2. Django uses approved listings and paid marketplace orders to return observed offer prices, historical sale prices, demand changes, and demand-ranked crop signals.
+3. FastAPI returns a transparent linear trend only when paid-sale history is sufficient; otherwise the UI displays an insufficient-data state. A validated external model can replace the baseline without reintroducing manual prediction forms.
 
 ## 8. Core data model
 
@@ -176,7 +174,7 @@ Development API base URL: `http://127.0.0.1:8000/api`
 | Cart/orders | `/carts/current/`, `/cart-items/`, `/carts/checkout/`, `/orders/`, Razorpay payment and cancellation actions |
 | Fulfilment | `/farmer/order-items/`, `/farmer/orders/{id}/transition/` |
 | Dashboards | `/dashboard/farmer/*`, `/dashboard/consumer/overview/`, `/dashboard/admin/*` |
-| Predictions | `POST /predictions/yield/`, `POST /predictions/price/` |
+| Farmer insights | `GET /dashboard/farmer/market-insights/` (authenticated; derives crop context automatically) |
 | Documentation | `GET /schema/`, `GET /docs/` |
 
 Protected endpoints require `Authorization: Bearer <access-token>`. JSON is used for request/response bodies except product image uploads, which use `multipart/form-data`. The full endpoint contract is in [API.md](API.md).
@@ -238,8 +236,6 @@ The backend reads the following environment variables:
 | `CORS_ALLOWED_ORIGINS` | Allowed browser origins | Local Vite origins. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay API credentials | Required for live payment creation. |
 | `RAZORPAY_WEBHOOK_SECRET` | Webhook signature validation | Required for trusted Razorpay webhooks. |
-| `ML_SERVICE_URL` | Internal FastAPI base URL | `http://127.0.0.1:8001` |
-| `ML_SERVICE_TIMEOUT_SECONDS` | ML request timeout | `5` seconds |
 | `EMAIL_*`, `DEFAULT_FROM_EMAIL` | SMTP reset-email configuration | Console email backend in debug; SMTP otherwise. |
 | `DJANGO_SECURE_SSL` | Enables HTTPS redirects/cookies/HSTS settings | `False` |
 
@@ -284,7 +280,7 @@ Use the generated Swagger UI at `/api/docs/` to inspect the running API. Deploym
 
 ## 14. Current limitations and future enhancements
 
-1. The FastAPI yield/price logic is baseline-only and requires real, documented agricultural datasets, model training, validation metrics, and monitoring before it can make forecasting claims.
+1. The FastAPI service uses an untrained statistical baseline and has no validated model. Forecasts should be treated as directional until real datasets, model training, evaluation, and monitoring are supplied.
 2. Email delivery depends on SMTP variables in production; verify sender authentication and deliverability before launch.
 3. Product/media storage is local Django media storage in this repository. Production should use durable object storage and a CDN.
 4. Add automated frontend tests, API contract tests, end-to-end payment sandbox tests, and CI/CD checks for stronger release confidence.
@@ -296,5 +292,5 @@ Use the generated Swagger UI at `/api/docs/` to inspect the running API. Deploym
 - [Technical Documentation](TECHNICAL_DOCUMENTATION.md) — deeper architecture, methodology, DFD, and control-flow material.
 - [API Contract](API.md) — endpoint-level request/access details.
 - [Deployment Guide](DEPLOYMENT.md) — configuration and deployment procedures.
-- [ML Service README](../ml-service/README.md) — baseline service behaviour and local requests.
+- [ML Service README](../ml-service/README.md) — baseline endpoint, request data, and forecast-model handoff requirements.
 

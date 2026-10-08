@@ -44,8 +44,33 @@ body {
   font-feature-settings: 'ss01', 'cv01';
 }
 
+html[data-language="kn"] body {
+  font-family: var(--font-kannada);
+  line-height: 1.65;
+}
+
+html[data-language="kn"] .font-serif,
+html[data-language="kn"] .font-display,
+html[data-language="kn"] .font-sans {
+  font-family: var(--font-kannada) !important;
+}
+
 button, a, input, textarea, select { touch-action: manipulation; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--color-harvest); outline-offset: 3px; }
+/* Use the product colour for keyboard focus; never show the browser/harvest-orange outline. */
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+/* Keep the ML district picker self-contained and use a neutral modal veil. */
+.fixed:has(> section[role="dialog"]) {
+  background-color: rgba(28, 28, 24, 0.52) !important;
+}
+
+section[role="dialog"] .absolute.z-10 {
+  position: static;
+  margin-top: 0.5rem;
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }

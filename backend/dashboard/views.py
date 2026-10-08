@@ -15,7 +15,13 @@ from .serializers import (
     FarmerDashboardOverviewSerializer,
     FarmerSaleItemSerializer,
 )
-from .services import get_farmer_overview, get_farmer_sales_items
+from .services import (
+    get_farmer_market_insight_crops,
+    get_farmer_market_insights,
+    get_farmer_overview,
+    get_farmer_sales_items,
+)
+from .weather import get_karnataka_weather_risks
 
 
 class FarmerDashboardViewSet(viewsets.GenericViewSet):
@@ -59,6 +65,22 @@ class FarmerDashboardViewSet(viewsets.GenericViewSet):
 
         serializer = FarmerSaleItemSerializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=["get"], url_path="market-insights")
+    def market_insights(self, request):
+        """Automatic farmer insights derived from approved listings and paid sales."""
+        return Response(get_farmer_market_insights(request.user))
+
+    @action(detail=False, methods=["get"], url_path="market-insights/crops")
+    def market_insight_crops(self, request):
+        """Return marketplace-wide ML insights without farmer listing metadata."""
+        payload = get_farmer_market_insight_crops(request.user)
+        return Response(payload)
+
+    @action(detail=False, methods=["get"], url_path="weather-alerts")
+    def weather_alerts(self, request):
+        """Karnataka forecast-based risk map; official alert integration pending."""
+        return Response(get_karnataka_weather_risks())
 
 
 class ConsumerDashboardViewSet(viewsets.GenericViewSet):

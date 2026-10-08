@@ -33,6 +33,14 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      // Proxy API calls through Vite so LAN clients use the backend running
+      // on this development machine rather than their own /api path.
+      proxy: {
+        '/api': {
+          target: process.env.API_PROXY_TARGET || 'http://127.0.0.1:8000',
+          changeOrigin: true,
+        },
+      },
       watch: { ignored: ['**/.figma/**'] },
     },
     preview: {

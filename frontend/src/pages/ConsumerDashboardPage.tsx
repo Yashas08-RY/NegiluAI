@@ -1,294 +1,75 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
-import { Package, IndianRupee, Heart, ShoppingBag, ChevronRight, Store, ArrowRight, Loader2 } from 'lucide-react';
-import { api, resultsOf, type ApiOrder, type ApiWishlistItem, type ApiProduct } from '../api';
-import { useAuth } from '../auth/AuthContext';
+import { useEffect, useState } from "react"
+import { Heart, LayoutDashboard, Loader2, Menu, Package, ReceiptText, ShoppingBag, Store, User, X, ChevronRight, IndianRupee, CreditCard, WalletCards } from "lucide-react"
+import { api, resultsOf, type ApiOrder, type ApiProduct, type ApiWishlistItem } from "../api"
+import { useAuth } from "../auth/AuthContext"
 
-interface ConsumerDashboardPageProps {
-  onNavigate: (path: string) => void;
-}
-
-const money = (v: string | number) => '₹' + Number(v).toLocaleString('en-IN');
+interface ConsumerDashboardPageProps { onNavigate: (path: string) => void }
+const money = (value: string | number) => `₹${Number(value).toLocaleString("en-IN")}`
 
 export default function ConsumerDashboardPage({ onNavigate }: ConsumerDashboardPageProps) {
-  const { user } = useAuth();
-  const [orders, setOrders] = useState<ApiOrder[]>([]);
-  const [wishlist, setWishlist] = useState<ApiWishlistItem[]>([]);
-  const [recommended, setRecommended] = useState<ApiProduct[]>([]);
-  const [cartCount, setCartCount] = useState(0);
-  const [overviewSpent, setOverviewSpent] = useState<string | number | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth()
+  const [orders, setOrders] = useState<ApiOrder[]>([])
+  const [wishlist, setWishlist] = useState<ApiWishlistItem[]>([])
+  const [freshListings, setFreshListings] = useState<ApiProduct[]>([])
+  const [cartCount, setCartCount] = useState(0)
+  const [overviewSpent, setOverviewSpent] = useState<string | number | null>(null)
+  const [orderCount, setOrderCount] = useState<number | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      setIsLoading(true);
-      try {
-        const [ordersData, wishlistData, productsData, cartData, overviewData] = await Promise.allSettled([
-          api.orders(),
-          api.wishlist(),
-          api.listProducts(new URLSearchParams({ ordering: '-created_at' })),
-          api.cart(),
-          api.consumerOverview(),
-        ]);
-
-        if (ordersData.status === 'fulfilled') {
-          setOrders(resultsOf(ordersData.value));
-        }
-
-        if (wishlistData.status === 'fulfilled') {
-          setWishlist(resultsOf(wishlistData.value));
-        }
-
-        if (productsData.status === 'fulfilled') {
-          const allProducts = resultsOf(productsData.value);
-          const shuffled = [...allProducts].sort(() => 0.5 - Math.random());
-          setRecommended(shuffled.slice(0, 4));
-        }
-
-        if (cartData.status === 'fulfilled') {
-          setCartCount(cartData.value?.items?.length || 0);
-        }
-
-        if (overviewData.status === 'fulfilled') {
-          if (overviewData.value?.total_spent !== undefined) {
-            setOverviewSpent(overviewData.value.total_spent);
-          }
-          if (overviewData.value?.cart_count !== undefined && cartData.status !== 'fulfilled') {
-            setCartCount(overviewData.value.cart_count);
-          }
-        }
-      } catch (error) {
-        console.error("Failed to fetch dashboard data", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchDashboardData();
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-cream flex items-center justify-center">
-        <Loader2 className="w-10 h-10 animate-spin text-forest" />
-      </div>
-    );
-  }
-
-  const calculatedSpent = orders.reduce((sum, order) => sum + Number(order.total_amount), 0);
-  const totalSpent = overviewSpent !== null ? overviewSpent : calculatedSpent;
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1
-      }
+    const loadDashboard = async () => {
+      setIsLoading(true)
+      const [ordersData, wishlistData, productsData, cartData, overviewData] = await Promise.allSettled([
+        api.orders(), api.wishlist(), api.listProducts(new URLSearchParams({ ordering: "-created_at" })), api.cart(), api.consumerOverview(),
+      ])
+      if (ordersData.status === "fulfilled") { setOrders(resultsOf(ordersData.value)); setOrderCount(ordersData.value.count) }
+      if (wishlistData.status === "fulfilled") setWishlist(resultsOf(wishlistData.value))
+      if (productsData.status === "fulfilled") setFreshListings(resultsOf(productsData.value).slice(0, 4))
+      if (cartData.status === "fulfilled") setCartCount(cartData.value.items.length)
+      if (overviewData.status === "fulfilled") { setOverviewSpent(overviewData.value.total_spent); setOrderCount(overviewData.value.total_orders); if (cartData.status !== "fulfilled") setCartCount(overviewData.value.cart_count) }
+      setIsLoading(false)
     }
-  };
+    loadDashboard().catch(() => setIsLoading(false))
+  }, [])
 
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
-  };
+  const consumerName = user?.username || "Consumer"
+  const sideNav = [
+    { label: "Dashboard", icon: LayoutDashboard, action: () => onNavigate("/consumer/dashboard"), active: true },
+    { label: "Marketplace", icon: Store, action: () => onNavigate("/products") },
+    { label: "My Orders", icon: ReceiptText, action: () => onNavigate("/orders") },
+    { label: "Payments", icon: CreditCard, action: () => onNavigate("/consumer/payments") },
+    { label: "Wallet", icon: WalletCards, action: () => onNavigate("/consumer/wallet") },
+    { label: "Wishlist", icon: Heart, action: () => onNavigate("/wishlist") },
+    { label: "Cart", icon: ShoppingBag, action: () => onNavigate("/cart") },
+    { label: "Profile", icon: User, action: () => onNavigate("/profile") },
+  ]
 
-  return (
-    <div className="min-h-screen bg-cream p-4 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-4xl md:text-5xl text-forest mb-2">
-              Welcome back, {user?.username || 'Guest'}
-            </h1>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-forest/10 text-forest text-sm font-medium">
-              Consumer Workspace
-            </span>
-          </div>
-          <button 
-            onClick={() => onNavigate('/products')}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-forest text-cream font-medium hover:bg-forest-600 transition-colors w-fit"
-          >
-            <Store className="w-5 h-5" />
-            Browse Marketplace
-          </button>
-        </div>
+  if (isLoading) return <div className="flex min-h-screen items-center justify-center bg-[#faf8f3]"><Loader2 className="h-10 w-10 animate-spin text-forest" /></div>
 
-        {/* KPI Cards */}
-        <motion.div 
-          variants={container}
-          initial="hidden"
-          animate="show"
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
-        >
-          <motion.div variants={item} className="bg-white p-6 rounded-3xl border border-charcoal/10 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => onNavigate('/orders')}>
-            <div className="w-12 h-12 rounded-full bg-harvest/20 flex items-center justify-center text-harvest-600 shrink-0">
-              <Package className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-charcoal/60 font-medium">Total Orders</p>
-              <p className="text-2xl font-display font-semibold text-charcoal">{orders.length}</p>
-            </div>
-          </motion.div>
-
-          <motion.div variants={item} className="bg-white p-6 rounded-3xl border border-charcoal/10 flex items-center gap-4 hover:shadow-md transition-shadow">
-            <div className="w-12 h-12 rounded-full bg-leaf/20 flex items-center justify-center text-forest shrink-0">
-              <IndianRupee className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-charcoal/60 font-medium">Total Spent</p>
-              <p className="text-2xl font-display font-semibold text-charcoal">{money(totalSpent)}</p>
-            </div>
-          </motion.div>
-
-          <motion.div variants={item} className="bg-white p-6 rounded-3xl border border-charcoal/10 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => onNavigate('/wishlist')}>
-            <div className="w-12 h-12 rounded-full bg-clay/20 flex items-center justify-center text-clay shrink-0">
-              <Heart className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-charcoal/60 font-medium">Wishlist Items</p>
-              <p className="text-2xl font-display font-semibold text-charcoal">{wishlist.length}</p>
-            </div>
-          </motion.div>
-
-          <motion.div variants={item} className="bg-white p-6 rounded-3xl border border-charcoal/10 flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer" onClick={() => onNavigate('/cart')}>
-            <div className="w-12 h-12 rounded-full bg-forest/10 flex items-center justify-center text-forest shrink-0">
-              <ShoppingBag className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-sm text-charcoal/60 font-medium">Active Cart Items</p>
-              <p className="text-2xl font-display font-semibold text-charcoal">{cartCount}</p>
-            </div>
-          </motion.div>
-        </motion.div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content Area - Left 2 columns */}
-          <div className="lg:col-span-2 space-y-8">
-            
-            {/* Recent Orders */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-serif text-forest">Recent Orders</h2>
-                <button onClick={() => onNavigate('/orders')} className="text-forest hover:text-forest-600 font-medium text-sm inline-flex items-center gap-1 group">
-                  View All <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
-              
-              <div className="bg-white rounded-3xl border border-charcoal/10 overflow-hidden">
-                {orders.length === 0 ? (
-                  <div className="p-8 text-center text-charcoal/60">No recent orders found.</div>
-                ) : (
-                  <div className="divide-y divide-charcoal/10">
-                    {orders.slice(0, 5).map(order => (
-                      <div key={order.id} className="p-4 sm:p-6 hover:bg-cream/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="font-mono text-sm text-charcoal/60">#{order.id.toString()}</span>
-                            <span className="px-2 py-0.5 rounded text-xs font-medium bg-sand text-charcoal">
-                              {new Date(order.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                            </span>
-                          </div>
-                          <p className="font-medium text-charcoal">
-                            {order.items.length} {order.items.length === 1 ? 'item' : 'items'} • {money(order.total_amount)}
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto">
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium capitalize
-                            ${order.status === 'delivered' ? 'bg-leaf/20 text-forest' : 
-                              order.status === 'cancelled' ? 'bg-clay/20 text-clay' : 
-                              'bg-harvest/20 text-harvest-600'}`}>
-                            {order.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-
-            {/* Recommended Products */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl font-serif text-forest">Recommended For You</h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {recommended.map(product => (
-                  <motion.div 
-                    whileHover={{ y: -4 }}
-                    key={product.id} 
-                    className="bg-white rounded-2xl border border-charcoal/10 p-4 flex gap-4 cursor-pointer"
-                    onClick={() => onNavigate(`/products/${product.id}`)}
-                  >
-                    <div className="w-20 h-20 rounded-xl bg-sand/50 overflow-hidden shrink-0">
-                      {product.images && product.images.length > 0 ? (
-                        <img src={product.images.find(i => i.is_primary)?.image ?? product.images[0]?.image} alt={product.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-charcoal/20">
-                          <Package className="w-8 h-8" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-col justify-center">
-                      <h3 className="font-medium text-charcoal line-clamp-1">{product.name}</h3>
-                      <p className="text-sm text-charcoal/60 mb-2">{product.farmer?.username}</p>
-                      <p className="font-display font-semibold text-forest">{money(product.price)}<span className="text-xs font-normal text-charcoal/60">/{product.unit}</span></p>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </section>
-
-          </div>
-
-          {/* Sidebar Area - Right column */}
-          <div className="space-y-8">
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-serif text-forest flex items-center gap-2">
-                  <Heart className="w-5 h-5 text-clay" /> Wishlist
-                </h2>
-                <button onClick={() => onNavigate('/wishlist')} className="text-forest hover:text-forest-600 font-medium text-sm inline-flex items-center gap-1 group">
-                  View All <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-              </div>
-              
-              <div className="bg-white rounded-3xl border border-charcoal/10 p-4 space-y-4">
-                {wishlist.length === 0 ? (
-                  <div className="py-8 text-center">
-                    <Heart className="w-8 h-8 text-charcoal/20 mx-auto mb-2" />
-                    <p className="text-charcoal/60 text-sm">Your wishlist is empty.</p>
-                  </div>
-                ) : (
-                  wishlist.slice(0, 4).map(item => (
-                    <div key={item.id} className="flex gap-3 group cursor-pointer" onClick={() => onNavigate(`/products/${item.product}`)}>
-                      <div className="w-16 h-16 rounded-lg bg-sand/50 overflow-hidden shrink-0">
-                        {item.product_details?.images && item.product_details.images.length > 0 ? (
-                          <img src={item.product_details.images.find(i => i.is_primary)?.image ?? item.product_details.images[0]?.image} alt={item.product_details.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-charcoal/20">
-                            <Package className="w-6 h-6" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0 flex flex-col justify-center">
-                        <h4 className="text-sm font-medium text-charcoal truncate">{item.product_details?.name || 'Unknown Product'}</h4>
-                        <p className="text-sm font-display font-semibold text-forest mt-1">
-                          {money(item.product_details?.price || 0)}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-          </div>
-
-        </div>
+  return <div className="flex min-h-screen bg-[#faf8f3] text-charcoal">
+    <aside className={`fixed inset-y-0 left-0 z-40 w-72 transform border-r border-charcoal/10 bg-white p-6 transition-transform duration-300 lg:static lg:translate-x-0 ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className="flex h-full flex-col justify-between"><div>
+        <div className="mb-8 flex items-center justify-between"><h1 className="font-display text-2xl font-bold text-charcoal">Consumer Dashboard</h1><button onClick={() => setMobileSidebarOpen(false)} className="rounded-lg p-2 text-charcoal/60 hover:bg-sand lg:hidden" aria-label="Close menu"><X size={20} /></button></div>
+        <div className="mb-7 flex items-center gap-3 rounded-2xl border border-charcoal/10 bg-sand-200/40 p-3.5"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-forest text-cream"><User size={21} /></span><span className="min-w-0"><span className="block truncate text-sm font-bold text-charcoal">{consumerName}</span><span className="mt-0.5 block text-[11px] font-semibold text-forest">Consumer account</span></span></div>
+        <nav className="space-y-1" aria-label="Consumer dashboard navigation">{sideNav.map((item) => { const Icon = item.icon; return <button key={item.label} onClick={item.action} className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition ${item.active ? "bg-forest text-cream shadow-md shadow-forest/20" : "text-charcoal/70 hover:bg-sand-200/50 hover:text-forest"}`}><Icon size={18} className={item.active ? "text-cream" : "text-charcoal/60"} />{item.label}</button> })}</nav>
+      </div><p className="border-t border-charcoal/10 pt-4 text-xs leading-5 text-charcoal/50">Directly sourced produce from verified farmer listings.</p></div>
+    </aside>
+    {mobileSidebarOpen && <button aria-label="Close navigation overlay" className="fixed inset-0 z-30 bg-charcoal/45 lg:hidden" onClick={() => setMobileSidebarOpen(false)} />}
+    <main className="min-w-0 flex-1">
+      <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-charcoal/10 bg-white/85 px-5 backdrop-blur-md sm:px-8"><button onClick={() => setMobileSidebarOpen(true)} className="rounded-xl p-2 text-charcoal/70 hover:bg-sand lg:hidden" aria-label="Open navigation"><Menu size={22} /></button><span className="hidden text-sm font-semibold text-charcoal/55 lg:block">Consumer workspace</span><button onClick={() => onNavigate("/profile")} className="flex items-center gap-2.5 rounded-full border border-charcoal/15 bg-white px-3 py-1.5 text-left shadow-sm transition hover:border-forest"><span className="grid h-7 w-7 place-items-center rounded-full bg-forest text-xs font-bold text-cream">{consumerName.charAt(0).toUpperCase()}</span><span className="hidden text-xs font-bold text-charcoal sm:block">{consumerName}</span><ChevronRight size={14} className="text-charcoal/40" /></button></header>
+      <div className="mx-auto max-w-7xl space-y-8 p-5 sm:p-8 lg:p-10">
+        <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"><div><h2 className="font-serif text-3xl text-charcoal sm:text-4xl">Welcome back, <span className="font-bold text-forest">{consumerName}</span></h2><p className="mt-2 text-sm text-charcoal/60">Manage your orders, saved products, and cart in one place.</p></div><button onClick={() => onNavigate("/products")} className="inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-cream shadow-md transition hover:bg-forest-600"><Store size={18} /> Browse Marketplace</button></section>
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><SummaryCard label="Total Orders" value={orderCount ?? "—"} detail="Orders placed" icon={ReceiptText} tone="bg-harvest/20 text-forest" onClick={() => onNavigate("/orders")} /><SummaryCard label="Total Spent" value={overviewSpent === null ? "—" : money(overviewSpent)} detail="Completed marketplace purchases" icon={IndianRupee} tone="bg-leaf/15 text-forest" /><SummaryCard label="Wishlist Items" value={wishlist.length} detail="Saved for later" icon={Heart} tone="bg-clay/15 text-clay" onClick={() => onNavigate("/wishlist")} /><SummaryCard label="Active Cart Items" value={cartCount} detail="Ready for checkout" icon={ShoppingBag} tone="bg-forest/10 text-forest" onClick={() => onNavigate("/cart")} /></section>
+        <section className="grid gap-7 xl:grid-cols-3"><div className="space-y-7 xl:col-span-2"><PanelHeading title="Recent Orders" action="View all" onClick={() => onNavigate("/orders")} /><div className="overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-sm">{orders.length ? <div className="divide-y divide-charcoal/10">{orders.slice(0, 5).map((order) => <button key={order.id} onClick={() => onNavigate("/orders")} className="flex w-full items-center justify-between gap-4 p-5 text-left transition hover:bg-sand-200/30"><span><span className="block font-mono text-xs font-semibold text-charcoal/50">#{order.id} · {new Date(order.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><span className="mt-2 block text-sm font-semibold text-charcoal">{order.items.length} {order.items.length === 1 ? "item" : "items"} · {money(order.total_amount)}</span></span><OrderStatus status={order.status} /></button>)}</div> : <EmptyState icon={ReceiptText} title="No orders yet" detail="Your marketplace orders will appear here." action="Browse marketplace" onClick={() => onNavigate("/products")} />}</div><PanelHeading title="Recently added" /><div className="grid gap-4 sm:grid-cols-2">{freshListings.length ? freshListings.map((product) => <button key={product.id} onClick={() => onNavigate(`/products/${product.id}`)} className="flex gap-4 rounded-2xl border border-charcoal/10 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-sand">{product.images[0]?.image ? <img src={product.images[0].image} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-charcoal/30" />}</span><span className="min-w-0 self-center"><span className="block truncate text-sm font-bold text-charcoal">{product.name}</span><span className="mt-1 block truncate text-xs text-charcoal/55">{product.farmer.username}</span><span className="mt-2 block text-sm font-semibold text-forest">{money(product.price)} <span className="font-normal text-charcoal/50">/ {product.unit}</span></span></span></button>) : <p className="rounded-2xl border border-dashed border-charcoal/15 bg-white px-5 py-8 text-center text-sm text-charcoal/55 sm:col-span-2">New approved listings will appear here.</p>}</div></div>
+          <div className="space-y-7"><PanelHeading title="Wishlist" action="View all" onClick={() => onNavigate("/wishlist")} /><div className="rounded-3xl border border-charcoal/10 bg-white shadow-sm">{wishlist.length ? <div className="p-6"><Heart className="h-7 w-7 text-clay" /><p className="mt-4 text-lg font-semibold text-charcoal">{wishlist.length} saved {wishlist.length === 1 ? "item" : "items"}</p><button onClick={() => onNavigate("/wishlist")} className="mt-3 text-sm font-semibold text-forest hover:underline">Review wishlist</button></div> : <EmptyState icon={Heart} title="Your wishlist is empty" detail="Save products to find them quickly later." />}</div></div>
+        </section>
       </div>
-    </div>
-  );
+    </main>
+  </div>
 }
+
+function SummaryCard({ label, value, detail, icon: Icon, tone, onClick }: { label: string; value: string | number; detail: string; icon: typeof Package; tone: string; onClick?: () => void }) { const content = <><span className={`grid h-12 w-12 place-items-center rounded-2xl ${tone}`}><Icon size={23} /></span><p className="mt-5 text-xs font-bold uppercase tracking-wider text-charcoal/50">{label}</p><p className="mt-2 font-display text-3xl font-bold text-charcoal">{value}</p><p className="mt-2 text-xs text-charcoal/50">{detail}</p></>; return onClick ? <button onClick={onClick} className="rounded-3xl border border-charcoal/10 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">{content}</button> : <div className="rounded-3xl border border-charcoal/10 bg-white p-5 shadow-sm">{content}</div> }
+function PanelHeading({ title, action, onClick }: { title: string; action?: string; onClick?: () => void }) { return <div className="flex items-center justify-between"><h3 className="font-serif text-2xl text-charcoal">{title}</h3>{action && <button onClick={onClick} className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline">{action} <ChevronRight size={16} /></button>}</div> }
+function EmptyState({ icon: Icon, title, detail, action, onClick }: { icon: typeof Package; title: string; detail: string; action?: string; onClick?: () => void }) { return <div className="px-6 py-12 text-center"><Icon className="mx-auto h-9 w-9 text-charcoal/20" /><p className="mt-4 font-semibold text-charcoal">{title}</p><p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-charcoal/55">{detail}</p>{action && <button onClick={onClick} className="mt-5 text-sm font-semibold text-forest hover:underline">{action}</button>}</div> }
+function OrderStatus({ status }: { status: ApiOrder["status"] }) { const tone = status === "delivered" ? "bg-leaf/15 text-forest" : status === "cancelled" ? "bg-clay/15 text-clay" : "bg-harvest/20 text-harvest-700"; return <span className={`rounded-full px-3 py-1.5 text-xs font-bold capitalize ${tone}`}>{status}</span> }

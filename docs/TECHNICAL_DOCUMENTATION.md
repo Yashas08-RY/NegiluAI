@@ -4,9 +4,9 @@
 
 ### 1.1 Architectural overview
 
-NegiluAI is a role-based agricultural marketplace that connects verified farmers with consumers, while giving administrators the ability to verify farmers and moderate listings. The system follows a layered client-server architecture with a separate, internal prediction service. This separation is useful because the user interface, marketplace rules, payment processing, and prediction logic can evolve independently without exposing internal services directly to a browser.
+NegiluAI is a role-based agricultural marketplace that connects verified farmers with consumers, while giving administrators the ability to verify farmers and moderate listings. The system follows a layered client-server architecture with a separate ML-service boundary reserved for future validated forecasts. This separation keeps model work independent without exposing internal services directly to a browser.
 
-The presentation layer is implemented as a React 19 single-page application (SPA) in `frontend/src`. Vite builds and serves the application, TypeScript provides type checking, Tailwind CSS v4 provides responsive styling, and `motion/react`, `lucide-react`, and Recharts are used for animation, icons, and visual analytics respectively. `App.tsx` acts as the main application shell and lightweight route dispatcher. It renders pages such as `FarmerDashboardPage`, `FarmerProductsPage`, `FarmerOrdersPage`, `ConsumerDashboardPage`, `ConsumerOrdersPage`, `CartPage`, `WishlistPage`, `AIPredictionPage`, `AdminDashboardPage`, `AdminUsersPage`, and `AdminProductsPage`.
+The presentation layer is implemented as a React 19 single-page application (SPA) in `frontend/src`. Vite builds and serves the application, TypeScript provides type checking, Tailwind CSS v4 provides responsive styling, and `motion/react`, `lucide-react`, and Recharts are used for animation, icons, and visual analytics respectively. `App.tsx` acts as the main application shell and lightweight route dispatcher. It renders pages such as `FarmerDashboardPage`, `FarmerMarketInsightsPage`, `FarmerProductsPage`, `FarmerOrdersPage`, `ConsumerDashboardPage`, `ConsumerOrdersPage`, `CartPage`, `WishlistPage`, `AdminDashboardPage`, `AdminUsersPage`, and `AdminProductsPage`.
 
 Authentication state is centralized in `auth/AuthContext.tsx`. After sign-in, it stores the JWT access token, refresh token, and normalized user profile in browser local storage under `negiluai.auth`. `api/client.ts` is the common HTTP boundary: it adds the bearer token to requests, converts failed responses into user-facing errors, and logs the user out and redirects to the login page when the API returns HTTP 401. `RouteGuards.tsx` contains `ProtectedRoute` and `RoleRoute`, which prevent a user from opening a page that does not match their role.
 
@@ -15,17 +15,17 @@ The application layer is a Django 5.2 REST API in `backend`. The project-level `
 - `users` owns registration, login, JWT-backed profile access, farmer profile information, and the password-reset-code process.
 - `products` owns product listings, product images, search/filtering, wishlists, reviews, farmer ownership checks, and product approval status.
 - `orders` owns carts, cart items, checkout, stock reservation/release, orders, payment records, Razorpay verification, webhooks, and farmer fulfilment transitions.
-- `dashboard` provides farmer, consumer, and administrator aggregates, management endpoints, and the safe proxy endpoints for prediction requests.
+- `dashboard` provides farmer, consumer, and administrator aggregates, management endpoints, and automatic farmer market insights derived from listings and paid orders.
 
 The persistence layer uses Django ORM models. PostgreSQL is the intended production database when `POSTGRES_*` variables are configured; SQLite is an explicit local-development fallback. Uploaded product and profile images are managed through Django media storage. Core persistent records are `User`, `FarmerProfile`, `PasswordResetCode`, `Product`, `ProductImage`, `Wishlist`, `Review`, `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, and `PaymentWebhookEvent`.
 
-The prediction capability is isolated in `ml-service/main.py`, a FastAPI service. The React application never contacts this service itself. Instead, `dashboard/ml_views.py` validates authenticated requests, `dashboard/ml_client.py` makes a short-lived server-to-server request, and the Django API returns the result to the client. At present this is explicitly a transparent **baseline** service: yield is calculated from area and optional previous yield, while price returns a neutral placeholder of `0.0`. It must not be described as a trained or validated machine-learning model in the thesis.
+The FastAPI service exposes health, model metadata, and an automatic weekly linear-trend baseline over paid marketplace sales. Django supplies database-derived weekly prices and volumes. The baseline is untrained and unvalidated; it only returns forecasts when sufficient observations exist, and it discloses its status. The browser never contacts the internal ML service directly.
 
 Razorpay is the external payment provider. Django creates a Razorpay order, verifies the payment signature returned by checkout, and independently receives signed Razorpay webhooks. This independent webhook path and the `PaymentWebhookEvent` store protect against duplicate payment events and give the server an authoritative payment confirmation route.
 
 ### 1.2 Why this architecture was chosen
 
-The architecture is appropriate for a marketplace because each layer has a clear responsibility. React gives farmers, consumers, and administrators responsive role-specific workspaces without server-rendering every interaction. Django REST Framework is well suited to validation, permissions, transactions, relational data, and admin-facing operations. The separate FastAPI prediction service avoids mixing experimental analytical logic with the marketplace transaction layer. Finally, keeping Razorpay, email delivery, database credentials, CORS origins, HTTPS settings, and the ML-service URL in configuration/environment variables prevents sensitive configuration from being placed in the frontend source code.
+The architecture is appropriate for a marketplace because each layer has a clear responsibility. React gives farmers, consumers, and administrators responsive role-specific workspaces without server-rendering every interaction. Django REST Framework is well suited to validation, permissions, transactions, relational data, and admin-facing operations. The FastAPI service remains the isolated integration point for a future validated forecast model. Keeping Razorpay, email delivery, database credentials, CORS origins, HTTPS settings, and service URLs in configuration/environment variables prevents sensitive configuration from being placed in the frontend source code.
 
 The design also protects business rules at the server rather than trusting the interface. For example, only a verified farmer can create a product, only the owning farmer can edit it, only consumers can use carts and checkout, only a customer with a delivered purchase can review a product, and only an administrator can verify farmers or approve listings. During checkout, database transactions and row-level locks prevent two consumers from purchasing the same remaining stock.
 
@@ -34,9 +34,9 @@ The design also protects business rules at the server rather than trusting the i
 Draw the diagram in five horizontal layers. Use solid arrows for request/response communication and a dashed arrow for the background reservation-maintenance task.
 
 1. **Actors layer (top):** draw three boxes labelled `Farmer`, `Consumer`, and `Administrator`. Draw a separate external-system box labelled `Razorpay Payment Gateway`. Optionally add `Email/SMTP Service` beside it for password-reset mail.
-2. **Client layer:** draw one large box labelled `React 19 SPA (frontend/src)`. Inside it, add smaller boxes: `App.tsx and navigation.ts`, `AuthContext.tsx + RouteGuards.tsx`, `api.ts + api/client.ts`, `Farmer / Consumer / Admin Pages`, and `AIPredictionPage`. Connect each actor to the React SPA. Connect the page boxes to `api.ts + api/client.ts`; connect the API client to `AuthContext.tsx` to show token supply and 401 logout handling.
+2. **Client layer:** draw one large box labelled `React 19 SPA (frontend/src)`. Inside it, add smaller boxes: `App.tsx and navigation.ts`, `AuthContext.tsx + RouteGuards.tsx`, `api.ts + api/client.ts`, `Farmer / Consumer / Admin Pages`, and `FarmerMarketInsightsPage (automatic insights)`. Connect each actor to the React SPA. Connect the page boxes to `api.ts + api/client.ts`; connect the API client to `AuthContext.tsx` to show token supply and 401 logout handling.
 3. **Application/API layer:** draw a large box labelled `Django 5.2 + Django REST Framework (backend/config)`. Inside it, draw four peer boxes: `users`, `products`, `orders`, and `dashboard`. Add a small cross-cutting box labelled `JWT Authentication, Serializers, Permissions, CORS and OpenAPI`. Connect the React API client to this Django box with the label `HTTPS/JSON REST API + Bearer JWT`.
-4. **Service-integration layer:** to the right of Django, draw `Razorpay SDK / signed webhook`, `FastAPI ML Service (ml-service/main.py)`, and `Email/SMTP Service`. Draw `orders → Razorpay` with labels `create payment order`, `verify signature`, and `webhook`. Draw `dashboard → FastAPI ML Service` with the label `validated server-to-server prediction request`. Draw `users → Email/SMTP Service` with the label `password reset code`. Do **not** connect the React application directly to FastAPI.
+4. **Service-integration layer:** to the right of Django, draw `Razorpay SDK / signed webhook`, `FastAPI ML Service (weekly trend baseline; validated model pending)`, and `Email/SMTP Service`. Draw `orders → Razorpay` with labels `create payment order`, `verify signature`, and `webhook`. Draw `dashboard → FastAPI ML Service` with the label `weekly paid-sales series / forecast response`. Draw `users → Email/SMTP Service` with the label `password reset code`. Do **not** connect the React application directly to FastAPI.
 5. **Data layer (bottom):** draw a cylinder labelled `PostgreSQL (production) / SQLite (local development)` and divide it conceptually into `users data`, `product/catalogue data`, `cart/order/payment data`, and `dashboard query data`. Draw arrows from all four Django modules to this cylinder. Draw a separate cylinder or folder labelled `Django Media Storage` and connect it to `products` and `users` for product images and profile pictures. Add a dashed arrow from `release_expired_reservations` to the order/payment data section, labelled `runs periodically; releases expired pending reservations`.
 
 ## 2. Methodology
@@ -63,7 +63,7 @@ The project can be described as an iterative, feature-oriented development proce
 
 8. **Fulfilment and feedback.** A farmer who owns every item in a paid order can progress it through `confirmed → processing → shipped → delivered`. Shipping requires a courier name and tracking ID. Only after delivery can the consumer submit or update one review for that product. This connects reviews to a completed transaction rather than allowing arbitrary ratings.
 
-9. **Dashboard and prediction integration.** The `dashboard` module computes summaries from the same operational records instead of duplicating data. `AIPredictionPage` submits input to Django, which validates it and proxies it to FastAPI. This keeps the ML service private, allows a controlled timeout, and returns meaningful 502/503 errors if it fails.
+9. **Dashboard and market insights.** The `dashboard` module computes summaries and automatic farmer insights from the same operational records. `FarmerMarketInsightsPage` calls the authenticated insights API and renders approved listing prices, paid-sale signals, and disclosed trend-baseline forecasts when enough history exists. Its sample fixture is only an explicit design preview, not a runtime fallback. The API and model handoff are documented in `MARKET_INSIGHTS_UI_CONTRACT.md`.
 
 10. **Verification and deployment readiness.** The project includes endpoint tests in each Django module, CORS configuration for the Vite client, optional PostgreSQL configuration, media configuration, password validation, HTTPS-related settings, and deployment notes. The frontend is built with Vite and TypeScript, while the backend dependencies include Django, Django REST Framework, SimpleJWT, django-filter, Pillow, Razorpay, and requests; the ML service uses FastAPI, Pydantic, and Uvicorn.
 
@@ -86,7 +86,7 @@ The Level 0 diagram treats **NegiluAI Marketplace System** as one central proces
 
 | Node type | Node label | Data flows to draw |
 | --- | --- | --- |
-| External entity | `Farmer` | Farmer → System: registration/profile details, product details, images, fulfilment status, tracking details, prediction input. System → Farmer: JWT/session result, approval/verification feedback, dashboard data, sales/order data, prediction response. |
+| External entity | `Farmer` | Farmer → System: registration/profile details, product details, images, fulfilment status, tracking details, market-insights page request. System → Farmer: JWT/session result, approval/verification feedback, dashboard data, sales/order data, observed market insights. |
 | External entity | `Consumer` | Consumer → System: registration/login details, search/filter criteria, wishlist/cart operations, delivery address, payment initiation, review. System → Consumer: product catalogue, cart/order details, payment result, order status, review result. |
 | External entity | `Administrator` | Administrator → System: farmer-verification decision, product-moderation decision. System → Administrator: platform statistics, user list, pending farmers, pending products. |
 | External entity | `Razorpay Payment Gateway` | System → Razorpay: payment-order amount, currency, receipt/reference. Razorpay → System: signed checkout data and signed payment webhooks. |
@@ -104,6 +104,7 @@ For the Level 1 DFD, replace Process 0 with the following numbered processes. Ke
 - `E3 Administrator`
 - `E4 Razorpay Payment Gateway`
 - `E5 Email/SMTP Service`
+- `E6 FastAPI ML Service`
 
 #### Processes
 
@@ -111,7 +112,6 @@ For the Level 1 DFD, replace Process 0 with the following numbered processes. Ke
 2. `2.0 Product Catalogue and Trust Management (products + admin dashboard)` — product CRUD, image management, search/filtering, farmer verification, listing approval, wishlist, and reviews.
 3. `3.0 Cart, Checkout, Payment and Fulfilment (orders)` — cart changes, transactional checkout, stock reservation/release, Razorpay creation/verification/webhooks, cancellation, and delivery progression.
 4. `4.0 Dashboard and Reporting (dashboard)` — farmer overview/products/sales, consumer overview, and administrator overview/users.
-5. `5.0 Crop Intelligence Gateway (dashboard/ml_views + ml-service)` — validates authenticated yield/price requests, calls the internal FastAPI service, and returns baseline results or service errors.
 
 #### Data stores
 
@@ -119,7 +119,6 @@ For the Level 1 DFD, replace Process 0 with the following numbered processes. Ke
 - `D2 Product Catalogue Store` — `Product`, `ProductImage`, `Wishlist`, `Review`, and media files.
 - `D3 Cart Store` — `Cart`, `CartItem`.
 - `D4 Order and Payment Store` — `Order`, `OrderItem`, `Payment`, `PaymentWebhookEvent`.
-- `D5 Prediction Service` — FastAPI in-memory request/response endpoint; it is an internal service, not the permanent marketplace database.
 
 #### Arrows to draw
 
@@ -127,7 +126,7 @@ For the Level 1 DFD, replace Process 0 with the following numbered processes. Ke
 2. Draw `E1 Farmer → 2.0` labelled `product details, updates and images`; draw `2.0 → E1` labelled `listing status and product data`. Draw `E2 Consumer → 2.0` labelled `search/filter, wishlist and review input`; draw `2.0 → E2` labelled `approved products, images, ratings and wishlist result`. Draw `E3 Administrator → 2.0` labelled `farmer verification and approval decision`; draw `2.0 → E3` labelled `pending profiles/listings and moderation result`. Draw `2.0 ↔ D1` for verification status and `2.0 ↔ D2` for product, image, wishlist, review, and approval records.
 3. Draw `E2 Consumer → 3.0` labelled `cart item/quantity, delivery address, payment/cancellation request`; draw `3.0 → E2` labelled `cart, order, payment and status information`. Draw `E1 Farmer → 3.0` labelled `processing/shipping/delivery update`; draw `3.0 → E1` labelled `owned fulfilment order items`. Draw `3.0 ↔ D2` labelled `product availability and stock quantity`; `3.0 ↔ D3` labelled `cart and cart items`; and `3.0 ↔ D4` labelled `orders, reservations, payments and webhook events`. Draw `3.0 → E4` labelled `create Razorpay order`; draw `E4 → 3.0` labelled `signed payment details/webhook`.
 4. Draw `E1 Farmer ↔ 4.0` labelled `farmer dashboard request/overview and sales`; `E2 Consumer ↔ 4.0` labelled `consumer overview request/totals`; and `E3 Administrator ↔ 4.0` labelled `admin dashboard request/platform totals and users`. Draw `4.0` to `D1`, `D2`, and `D4` with read arrows because dashboard data is aggregated from these stores.
-5. Draw `E1 Farmer → 5.0` labelled `crop, location, season, area, previous yield`; draw `5.0 → E1` labelled `baseline yield and price response/disclaimer`. Draw `5.0 ↔ D5` labelled `validated internal prediction request/response`.
+5. Draw `E1 Farmer ↔ 4.0` labelled `market-insights page request / listing prices and paid-sale signals`. Draw read arrows from `4.0` to `D2` and `D4` for approved listings and paid order records. Draw `4.0 → E6` labelled `12-week paid-sales series` and `E6 → 4.0` labelled `price/demand trend baseline or insufficient-data result`.
 
 ## 4. Control Flow Diagram
 
@@ -145,7 +144,7 @@ The control-flow diagram should show decisions, not simply data movement. Use ro
 8. `Is authenticated?`
 9. **No** → `navigate(/login?next=...)` → render login page.
 10. **Yes** → `Does RoleRoute require farmer, consumer, or admin?`
-11. **No role required** → render page, for example `ProfilePage` or `AIPredictionPage`.
+11. **No role required** → render a protected page, for example `ProfilePage`.
 12. **Role required and role matches** → render requested role page.
 13. **Role required and role does not match** → calculate `dashboardPathForRole(activeRole)` → redirect to the user’s own dashboard.
 14. For every API call: `api/client.ts adds access token` → `HTTP response is 401?` → **Yes:** call `onUnauthorized`, remove `negiluai.auth`, redirect to login. **No:** return JSON or present an API error.
@@ -174,14 +173,12 @@ The control-flow diagram should show decisions, not simply data movement. Use ro
 7. Any other status combination → return “Cannot transition” error.
 8. `Consumer submits review` → `consumer role?` If no, return 403. `Has delivered order containing this product?` If no, return 403. `Rating between 1 and 5?` If no, return 400. If yes, create or update the unique review record.
 
-### 4.4 Prediction-request control flow
+### 4.4 Automatic market insights
 
-1. `Authenticated user submits AIPredictionPage form` → browser checks non-empty location and area greater than zero.
-2. If invalid → show inline form error. If valid → run yield and price requests in parallel using `Promise.all`.
-3. Django `YieldPredictionSerializer` / `PricePredictionSerializer` validates crop, season, area, and location.
-4. `Validation successful?` If no, return 400 field errors. If yes, call `ml_client.predict()`.
-5. `ML service reachable within timeout?` If no, return 503. `Response valid JSON with prediction field?` If no, return 502. Otherwise return response to `AIPredictionPage`.
-6. React stores `yieldResult` and `priceResult` and renders both values with the baseline disclaimer.
+1. A farmer opens `/farmer/market-insights`; React automatically requests `GET /api/dashboard/farmer/market-insights/`.
+2. Django authenticates the farmer and derives context from that account's approved listings and paid marketplace orders; the farmer does not submit a crop or prediction form.
+3. Listing prices are medians of approved available marketplace offers; historical prices, demand signals, and demand-ranked crops are based on paid sales records.
+4. Django sends the actual 12-week price/volume series to FastAPI. The current linear-trend baseline returns values only when at least six weeks have observations; the UI identifies this as an untrained baseline. The explicit sample fixture is never shown as live data.
 
 ## 5. State Transition Diagram
 
@@ -241,7 +238,7 @@ Draw a second availability marker attached to `Approved`: product can be `Availa
 
 ## 6. System Flow Diagram
 
-The system-flow diagram should be drawn as an end-to-end sequence across vertical swimlanes labelled `User`, `React Frontend`, `Django API`, `Database/Media`, `Razorpay`, and `FastAPI ML Service`. The standard consumer purchase flow below is the main diagram; place the farmer, admin, and prediction branches beside it as labelled alternatives.
+The system-flow diagram should be drawn as an end-to-end sequence across vertical swimlanes labelled `User`, `React Frontend`, `Django API`, `Database/Media`, `Razorpay`, and `FastAPI ML Service`. The standard consumer purchase flow below is the main diagram; place the farmer and admin branches beside it as labelled alternatives.
 
 ### 6.1 Main end-to-end consumer purchase flow
 
@@ -277,15 +274,12 @@ The system-flow diagram should be drawn as an end-to-end sequence across vertica
 5. Django updates `Product.approval_status` and, on rejection, stores `moderation_note`.
 6. Once approved, the listing appears in public consumer product queries. Dashboard summaries update automatically because they query the same stored records.
 
-### 6.3 Crop-intelligence branch
+### 6.3 Automatic market-insights branch
 
-1. An authenticated user opens `AIPredictionPage`, enters crop, location, season, area, and optional previous yield, then selects `Request prediction`.
-2. React validates basic input and sends yield and price requests in parallel to Django; no browser-to-FastAPI arrow should be drawn.
-3. Django validates each payload and `dashboard/ml_client.py` posts it to the configured `ML_SERVICE_URL`.
-4. `ml-service/main.py` validates the FastAPI/Pydantic request and returns the baseline yield or price response with a disclaimer.
-5. Django returns the validated response to React. If the service is unavailable or malformed, Django instead returns 503 or 502 and the page displays a user-facing error.
-6. React displays the two results and labels them as baseline responses, not trained forecasts.
+1. A farmer opens Market & crop insights from the dashboard or farmer navigation.
+2. React requests the authenticated Django market-insights endpoint without farmer-entered prediction parameters.
+3. Django returns listing and paid-sale aggregates plus the FastAPI trend baseline when enough data exists. Future trained-model outputs must include provenance and validation status. See `MARKET_INSIGHTS_UI_CONTRACT.md`.
 
 ## 7. Diagram-drawing conventions
 
-For consistency across the report, use a rectangle for a software module, a rounded rectangle for a process, a cylinder for a persistent data store, a stick-person or plain rectangle for an external actor, and a diamond for a decision. Label all data arrows with the data being transmitted rather than vague labels such as “data.” Use `Bearer JWT`, `product details`, `payment signature`, `approved listing`, or `baseline prediction response` as appropriate. Where the diagram refers to technology, use the exact project names: `App.tsx`, `AuthContext.tsx`, `api/client.ts`, `users`, `products`, `orders`, `dashboard`, `Razorpay`, and `ml-service/main.py`.
+For consistency across the report, use a rectangle for a software module, a rounded rectangle for a process, a cylinder for a persistent data store, a stick-person or plain rectangle for an external actor, and a diamond for a decision. Label all data arrows with the data being transmitted rather than vague labels such as “data.” Use `Bearer JWT`, `product details`, `payment signature`, `approved listing`, or `observed market insights` as appropriate. Where the diagram refers to technology, use the exact project names: `App.tsx`, `AuthContext.tsx`, `api/client.ts`, `users`, `products`, `orders`, `dashboard`, and `Razorpay`.

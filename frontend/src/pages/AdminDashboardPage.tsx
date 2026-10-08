@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "motion/react";
-import { Shield, Users, ShoppingBag, Package, IndianRupee, Clock, CheckCircle, ChevronRight, Activity, Sprout } from "lucide-react";
+import { Shield, Users, ShoppingBag, Package, IndianRupee, Clock, CheckCircle, ChevronRight, Activity, Sprout, ClipboardList } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 
 import { api } from "../api";
@@ -45,8 +45,8 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
             <p className="text-charcoal/60">System Overview & Management</p>
           </div>
           <div className="flex items-center gap-2 text-sm font-medium bg-white px-4 py-2 rounded-full border border-charcoal/10 shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-leaf animate-pulse"></span>
-            System Online
+            <Shield className="h-4 w-4 text-forest" />
+            Admin workspace
           </div>
         </div>
 
@@ -62,9 +62,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                 </div>
                 <div className="rounded-full bg-forest/10 p-2 text-forest"><Users className="h-5 w-5" /></div>
               </div>
-              <div className="mt-4 flex items-center text-sm text-leaf">
-                <span>+12% this month</span>
-              </div>
+              <div className="mt-4 text-sm text-charcoal/50">Registered accounts</div>
             </motion.div>
 
             <motion.div variants={itemVariants} className="rounded-2xl border border-charcoal/10 bg-white p-5">
@@ -75,9 +73,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                 </div>
                 <div className="rounded-full bg-leaf/20 p-2 text-leaf"><Sprout className="h-5 w-5" /></div>
               </div>
-              <div className="mt-4 flex items-center text-sm text-leaf">
-                <span>+5% this month</span>
-              </div>
+              <div className="mt-4 text-sm text-charcoal/50">Farmer accounts</div>
             </motion.div>
 
             <motion.div variants={itemVariants} className="rounded-2xl border border-charcoal/10 bg-white p-5">
@@ -88,9 +84,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                 </div>
                 <div className="rounded-full bg-harvest/20 p-2 text-harvest"><ShoppingBag className="h-5 w-5" /></div>
               </div>
-              <div className="mt-4 flex items-center text-sm text-leaf">
-                <span>+18% this month</span>
-              </div>
+              <div className="mt-4 text-sm text-charcoal/50">Consumer accounts</div>
             </motion.div>
 
             <motion.div variants={itemVariants} className="rounded-2xl border border-charcoal/10 bg-white p-5">
@@ -99,7 +93,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                   <p className="text-sm font-medium text-charcoal/60">Total Products</p>
                   <p className="font-display text-3xl font-bold text-forest mt-1">{stats?.total_products ?? 0}</p>
                 </div>
-                <div className="rounded-full bg-clay/20 p-2 text-clay"><Package className="h-5 w-5" /></div>
+                <div className="rounded-full bg-clay/20 p-2 text-clay"><Sprout className="h-6 w-6" strokeWidth={2} /></div>
               </div>
               <div className="mt-4 flex items-center text-sm text-leaf">
                 <span>Active listings</span>
@@ -112,10 +106,10 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                   <p className="text-sm font-medium text-charcoal/60">Total Orders</p>
                   <p className="font-display text-3xl font-bold text-forest mt-1">{stats?.total_orders ?? 0}</p>
                 </div>
-                <div className="rounded-full bg-forest/10 p-2 text-forest"><CheckCircle className="h-5 w-5" /></div>
+                <div className="rounded-full bg-forest/10 p-2 text-forest"><ClipboardList className="h-6 w-6" strokeWidth={2} /></div>
               </div>
               <div className="mt-4 flex items-center text-sm text-leaf">
-                <span>98% fulfillment rate</span>
+                <span>Orders recorded</span>
               </div>
             </motion.div>
 
@@ -123,13 +117,11 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-sm font-medium text-charcoal/60">Total Revenue</p>
-                  <p className="font-display text-3xl font-bold text-forest mt-1">₹{Number(stats?.total_revenue || 450000).toLocaleString('en-IN')}</p>
+                  <p className="font-display text-3xl font-bold text-forest mt-1">{stats?.total_revenue != null ? `₹${Number(stats.total_revenue).toLocaleString('en-IN')}` : "—"}</p>
                 </div>
                 <div className="rounded-full bg-forest/10 p-2 text-forest"><IndianRupee className="h-5 w-5" /></div>
               </div>
-              <div className="mt-4 flex items-center text-sm text-leaf">
-                <span>+15% vs last month</span>
-              </div>
+              <div className="mt-4 text-sm text-charcoal/50">Reported platform revenue</div>
             </motion.div>
 
             <motion.div variants={itemVariants} className="rounded-2xl border border-charcoal/10 bg-white p-5 border-l-4 border-l-harvest">
@@ -166,6 +158,13 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
             <motion.div variants={itemVariants} className="lg:col-span-2 rounded-3xl border border-charcoal/10 bg-white p-6">
               <h3 className="font-serif text-xl text-forest mb-6">Revenue Growth</h3>
               <div className="h-72 w-full">
+                {revenueData.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center rounded-2xl bg-sand-100/60 px-6 text-center">
+                    <IndianRupee className="mb-3 h-8 w-8 text-forest/40" />
+                    <p className="font-medium text-forest">Revenue history isn’t available yet</p>
+                    <p className="mt-1 max-w-sm text-sm text-charcoal/55">The current overview provides a total only. A trend chart can appear when the analytics endpoint supplies time-series data.</p>
+                  </div>
+                ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <defs>
@@ -181,6 +180,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                     <Area type="monotone" dataKey="revenue" stroke="#14361f" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
                   </AreaChart>
                 </ResponsiveContainer>
+                )}
               </div>
             </motion.div>
 
@@ -189,6 +189,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
               <h3 className="font-serif text-xl text-forest mb-6">User Distribution</h3>
               <div className="flex-1 flex flex-col justify-center items-center relative">
                 <div className="h-48 w-48">
+                  {(stats?.total_farmers ?? 0) + (stats?.total_consumers ?? 0) > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -205,9 +206,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                       <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="font-display text-2xl font-bold text-forest">67%</span>
+                  ) : <div className="flex h-full items-center justify-center rounded-full border-8 border-sand-200 text-sm text-charcoal/50">No user data</div>}
                 </div>
                 <div className="mt-6 w-full space-y-3">
                   {userDistribution.map(item => (
@@ -244,11 +243,11 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                   <div className="mt-auto flex items-center text-sm font-medium text-forest group-hover:translate-x-1 transition-transform">Review Products <ChevronRight className="h-4 w-4 ml-1" /></div>
                 </button>
 
-                <button onClick={() => alert("Coming soon")} className="group flex flex-col items-start p-5 rounded-2xl border border-charcoal/10 bg-white hover:shadow-md transition-all hover:-translate-y-1 text-left">
+                <button onClick={() => onNavigate('/admin/users')} className="group flex flex-col items-start p-5 rounded-2xl border border-charcoal/10 bg-white hover:shadow-md transition-all hover:-translate-y-1 text-left">
                   <div className="rounded-full bg-forest/10 p-3 text-forest mb-4 group-hover:bg-forest group-hover:text-cream transition-colors"><Activity className="h-6 w-6" /></div>
-                  <h4 className="font-medium text-forest mb-1">View Reports</h4>
-                  <p className="text-xs text-charcoal/60 mb-4">Platform analytics & insights</p>
-                  <div className="mt-auto flex items-center text-sm font-medium text-forest group-hover:translate-x-1 transition-transform">Open Reports <ChevronRight className="h-4 w-4 ml-1" /></div>
+                  <h4 className="font-medium text-forest mb-1">Review Verifications</h4>
+                  <p className="text-xs text-charcoal/60 mb-4">Check pending farmer accounts</p>
+                  <div className="mt-auto flex items-center text-sm font-medium text-forest group-hover:translate-x-1 transition-transform">Open Users <ChevronRight className="h-4 w-4 ml-1" /></div>
                 </button>
               </div>
             </motion.div>
@@ -256,7 +255,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
             {/* Activity Feed */}
             <motion.div variants={itemVariants} className="rounded-3xl border border-charcoal/10 bg-white p-6">
               <h3 className="font-serif text-xl text-forest mb-6">Recent Activity</h3>
-              <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-charcoal/10 before:to-transparent">
+              {recentActivity.length ? <div className="space-y-6 relative before:absolute before:inset-0 before:ml-2 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-charcoal/10 before:to-transparent">
                 {recentActivity.map((activity, index) => (
                   <div key={activity.id} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
                     <div className="flex items-center justify-center w-5 h-5 rounded-full border-2 border-white bg-sand-200 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10"></div>
@@ -269,7 +268,7 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
                     </div>
                   </div>
                 ))}
-              </div>
+              </div> : <p className="rounded-2xl bg-sand-100/60 p-4 text-sm leading-relaxed text-charcoal/60">Activity history isn’t available from the current admin overview.</p>}
             </motion.div>
             
           </div>

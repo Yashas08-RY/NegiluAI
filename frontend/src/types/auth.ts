@@ -22,30 +22,34 @@ export function postLoginPath(role: Role, next: string | null): string {
     role === "consumer"
       ? ["/consumer/dashboard", "/consumer-dashboard", "/orders", "/wishlist", "/cart", "/profile"].includes(pathname)
       : role === "farmer"
-        ? pathname.startsWith("/farmer/") || ["/profile", "/ai-predict"].includes(pathname)
+        ? pathname.startsWith("/farmer/") || pathname === "/profile"
         : pathname.startsWith("/admin/") || pathname === "/profile"
 
   return allowed ? next : dashboardPathForRole(role)
+}
+
+export interface FarmerProfile {
+  farm_name: string
+  phone: string
+  district: string
+  state: string
+  village: string
+  organic_certified?: boolean
+  is_verified?: boolean
+  bio?: string
 }
 
 export interface User {
   username: string
   email: string
   role: Role
+  farmer_profile?: FarmerProfile | null
 }
 
 export interface Profile extends User {
   is_staff?: boolean
   is_superuser?: boolean
-  farmer_profile?: {
-    farm_name: string
-    phone: string
-    district: string
-    state: string
-    village: string
-    organic_certified?: boolean
-    bio?: string
-  } | null
+  farmer_profile?: FarmerProfile | null
 }
 
 export interface AuthTokens {

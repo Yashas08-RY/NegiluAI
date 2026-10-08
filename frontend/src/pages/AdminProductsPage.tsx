@@ -15,176 +15,35 @@ import {
 } from "lucide-react";
 import { api, resultsOf, type ApiProduct } from "../api";
 
-const INITIAL_MOCK_PRODUCTS = [
-  {
-    id: 1,
-    name: "Fresh Strawberries",
-    farmer: "Lakshmi Nair",
-    category: "Fruits",
-    price: 280,
-    unit: "kg",
-    quantity: 50,
-    location: "Mahabaleshwar, Maharashtra",
-    status: "pending",
-    image:
-      "https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=400&h=400&fit=crop",
-    submitted: "2025-08-01",
-    description: "Farm fresh organic strawberries handpicked at peak ripeness.",
-  },
-  {
-    id: 2,
-    name: "Organic Basmati Rice",
-    farmer: "Harjeet Singh",
-    category: "Grains",
-    price: 120,
-    unit: "kg",
-    quantity: 500,
-    location: "Ludhiana, Punjab",
-    status: "pending",
-    image:
-      "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400&h=400&fit=crop",
-    submitted: "2025-08-05",
-    description:
-      "Premium long-grain aged basmati rice cultivated using traditional organic methods.",
-  },
-  {
-    id: 3,
-    name: "Alphonso Mangoes",
-    farmer: "Ramesh Patel",
-    category: "Fruits",
-    price: 800,
-    unit: "dozen",
-    quantity: 100,
-    location: "Ratnagiri, Maharashtra",
-    status: "approved",
-    image:
-      "https://images.unsplash.com/photo-1601493700631-2b16ec4b4716?w=400&h=400&fit=crop",
-    submitted: "2025-07-28",
-    description: "Authentic Ratnagiri Alphonso mangoes, naturally ripened.",
-  },
-  {
-    id: 4,
-    name: "Red Onions",
-    farmer: "Kisan Rao",
-    category: "Vegetables",
-    price: 35,
-    unit: "kg",
-    quantity: 1000,
-    location: "Nashik, Maharashtra",
-    status: "approved",
-    image:
-      "https://images.unsplash.com/photo-1618512496248-a07fe83aa8cb?w=400&h=400&fit=crop",
-    submitted: "2025-07-15",
-    description: "Crisp and pungent red onions ideal for culinary use.",
-  },
-  {
-    id: 5,
-    name: "Turmeric Powder",
-    farmer: "Meera Reddy",
-    category: "Spices",
-    price: 250,
-    unit: "kg",
-    quantity: 200,
-    location: "Warangal, Telangana",
-    status: "pending",
-    image:
-      "https://images.unsplash.com/photo-1615485925600-97237c4fc1ec?w=400&h=400&fit=crop",
-    submitted: "2025-08-07",
-    description:
-      "High curcumin content turmeric powder, shade dried and stone ground.",
-  },
-  {
-    id: 6,
-    name: "Green Cardamom",
-    farmer: "Joseph Kurian",
-    category: "Spices",
-    price: 3200,
-    unit: "kg",
-    quantity: 20,
-    location: "Idukki, Kerala",
-    status: "approved",
-    image:
-      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=400&h=400&fit=crop",
-    submitted: "2025-07-10",
-    description: "Export quality 8mm green cardamom pods.",
-  },
-  {
-    id: 7,
-    name: "Desi Ghee",
-    farmer: "Kavita Devi",
-    category: "Dairy",
-    price: 850,
-    unit: "L",
-    quantity: 50,
-    location: "Guntur, Andhra Pradesh",
-    status: "pending",
-    image:
-      "https://images.unsplash.com/photo-1645040643522-83dc70fc565c?w=400&h=400&fit=crop",
-    submitted: "2025-08-06",
-    description: "Pure A2 cow ghee made using traditional bilona method.",
-  },
-  {
-    id: 8,
-    name: "Cauliflower",
-    farmer: "Rajesh Chauhan",
-    category: "Vegetables",
-    price: 40,
-    unit: "piece",
-    quantity: 300,
-    location: "Shimla, Himachal Pradesh",
-    status: "approved",
-    image:
-      "https://images.unsplash.com/photo-1568584711075-3d021a7c3ca3?w=400&h=400&fit=crop",
-    submitted: "2025-08-02",
-    description: "Pesticide-free fresh cauliflower heads.",
-  },
-  {
-    id: 9,
-    name: "Honey",
-    farmer: "Amitabh Sharma",
-    category: "Pantry",
-    price: 450,
-    unit: "kg",
-    quantity: 80,
-    location: "Dehradun, Uttarakhand",
-    status: "pending",
-    image:
-      "https://images.unsplash.com/photo-1587049352847-81a56d773cac?w=400&h=400&fit=crop",
-    submitted: "2025-08-08",
-    description:
-      "Raw, unfiltered multi-flora honey from the Himalayan foothills.",
-  },
-  {
-    id: 10,
-    name: "Black Pepper",
-    farmer: "Suresh Naidu",
-    category: "Spices",
-    price: 750,
-    unit: "kg",
-    quantity: 150,
-    location: "Chittoor, Andhra Pradesh",
-    status: "approved",
-    image:
-      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=400&h=400&fit=crop",
-    submitted: "2025-07-20",
-    description: "Bold and aromatic black peppercorns.",
-  },
-];
+
 
 interface AdminProductsPageProps {
   onNavigate: (path: string) => void;
 }
 
+type AdminProduct = {
+  id: number;
+  name: string;
+  farmer: string;
+  category: string;
+  price: number;
+  unit: string;
+  quantity: number;
+  location: string;
+  status: string;
+  image: string;
+  submitted: string;
+  description: string;
+};
+
 export default function AdminProductsPage({
   onNavigate,
 }: AdminProductsPageProps) {
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
   const [activeTab, setActiveTab] = useState<"pending" | "approved" | "all">(
     "pending",
   );
-  const [selectedProduct, setSelectedProduct] = useState<
-    (typeof INITIAL_MOCK_PRODUCTS)[0] | null
-  >(null);
+  const [selectedProduct, setSelectedProduct] = useState<AdminProduct | null>(null);
   const [toastMessage, setToastMessage] = useState("");
 
   const loadProducts = async () => {
@@ -391,8 +250,9 @@ export default function AdminProductsPage({
             <div className="col-span-full py-16 flex flex-col items-center justify-center text-charcoal/50 bg-white rounded-3xl border border-charcoal/10 border-dashed">
               <Package className="h-12 w-12 mb-4 text-charcoal/20" />
               <p className="text-lg font-medium">
-                No products found in this category.
+                {activeTab === "pending" ? "No pending listings were returned by the product service." : "No products found in this category."}
               </p>
+              {activeTab === "pending" && <p className="mt-2 max-w-lg text-center text-sm">The current marketplace listing endpoint may only return approved items. Pending moderation needs an admin listing endpoint from the backend.</p>}
             </div>
           )}
         </div>

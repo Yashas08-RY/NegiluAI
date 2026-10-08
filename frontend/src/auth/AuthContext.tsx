@@ -109,7 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       method: "POST",
       body: JSON.stringify({ ...input, ...(farmerProfile ? { farmer_profile: farmerProfile } : {}) }),
     })
-    return login({ username: input.username, password: input.password })
+    try {
+      return await login({ username: input.username, password: input.password })
+    } catch {
+      throw new Error("Your account was created, but automatic sign-in failed. Please sign in with your new username and password.")
+    }
   }, [login])
 
   const value = useMemo<AuthContextValue>(() => ({

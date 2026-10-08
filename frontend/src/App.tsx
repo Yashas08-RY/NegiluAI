@@ -14,6 +14,7 @@ import {
   TrendingDown,
   ArrowUpRight,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
   ShieldCheck,
   Truck,
@@ -23,20 +24,18 @@ import {
   ChevronDown,
   Building2,
   PhoneCall,
+  BarChart3,
+  Languages,
 } from "lucide-react"
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  ReferenceLine,
-  Tooltip,
-} from "recharts"
 import { api, type ApiCart, type ApiProduct } from "./api"
 import { useAuth } from "./auth/AuthContext"
 import { ProtectedRoute, RoleRoute } from "./routes/RouteGuards"
 import type { Role } from "./types/auth"
 import { navigate, ROUTE_CHANGE_EVENT } from "./navigation"
+import { kn, useLanguage } from "./i18n"
+
+const localizedTextSource = new WeakMap<Text, string>()
+const localizedAttributeSource = new WeakMap<Element, Map<string, string>>()
 
 // Role-specific screens are loaded only when their route is visited.
 const UnauthorizedPage = lazy(() => import("./pages/UnauthorizedPage"))
@@ -45,12 +44,14 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"))
 const FarmerDashboardPage = lazy(() => import("./pages/FarmerDashboardPage"))
 const FarmerProductsPage = lazy(() => import("./pages/FarmerProductsPage"))
 const FarmerOrdersPage = lazy(() => import("./pages/FarmerOrdersPage"))
+const PaymentsWalletPage = lazy(() => import("./pages/PaymentsWalletPage"))
 const ConsumerDashboardPage = lazy(() => import("./pages/ConsumerDashboardPage"))
 const ConsumerOrdersPage = lazy(() => import("./pages/ConsumerOrdersPage"))
 const WishlistPage = lazy(() => import("./pages/WishlistPage"))
 const CartPage = lazy(() => import("./pages/CartPage"))
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"))
-const AIPredictionPage = lazy(() => import("./pages/AIPredictionPage"))
+const FarmerMarketInsightsPage = lazy(() => import("./pages/FarmerMarketInsightsPage"))
+const FarmerSalesAnalyticsPage = lazy(() => import("./pages/FarmerSalesAnalyticsPage"))
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"))
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"))
 const AdminProductsPage = lazy(() => import("./pages/AdminProductsPage"))
@@ -100,22 +101,6 @@ const toCrop = (product: ApiProduct): Crop => ({
   organic: Boolean(product.farmer.farmer_profile?.organic_certified),
 })
 
-// AI forecast series for the selected crop — 8 historic weeks + 4 forecast weeks.
-const FORECAST = [
-  { week: "W-8", price: 71 },
-  { week: "W-7", price: 73 },
-  { week: "W-6", price: 72 },
-  { week: "W-5", price: 76 },
-  { week: "W-4", price: 78 },
-  { week: "W-3", price: 77 },
-  { week: "W-2", price: 80 },
-  { week: "Now", price: 82 },
-  { week: "W+1", price: 85, forecast: true },
-  { week: "W+2", price: 87, forecast: true },
-  { week: "W+3", price: 89, forecast: true },
-  { week: "W+4", price: 91, forecast: true },
-]
-
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN")
 
 // Farm imagery cycled through the footer wordmark.
@@ -141,6 +126,69 @@ const SORT_LABELS: Record<SortKey, string> = {
 // ----------------------------------------------------------------------------
 
 export default function App() {
+  const [language] = useLanguage()
+  useEffect(() => {
+    document.documentElement.lang = language
+    document.documentElement.dataset.language = language
+    const phrases = Object.entries(kn).sort(([left], [right]) => right.length - left.length)
+    const kannadaPhrases = [...phrases].sort(([, left], [, right]) => right.length - left.length)
+    const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const toKannada = (source: string) => {
+      let result = source
+      for (const [english, kannada] of phrases) {
+        if (english.length < 3) continue
+        const escaped = escapePattern(english)
+        const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escaped})(?=$|[^A-Za-z0-9])`, "gi")
+        result = result.replace(pattern, (_match, before: string) => `${before}${kannada}`)
+      }
+      return result
+    }
+    const toEnglish = (source: string) => {
+      let result = source
+      for (const [english, kannada] of kannadaPhrases) {
+        const pattern = new RegExp(`(^|[^A-Za-z0-9])(${escapePattern(kannada)})(?=$|[^A-Za-z0-9])`, "g")
+        result = result.replace(pattern, (_match, before: string) => `${before}${english}`)
+      }
+      return result
+    }
+    const translate = (source: string) => language === "kn" ? toKannada(source) : source
+    const translateTree = (root: Node) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      const nodes: Text[] = []
+      if (root.nodeType === Node.TEXT_NODE) nodes.push(root as Text)
+      while (walker.nextNode()) nodes.push(walker.currentNode as Text)
+      for (const node of nodes) {
+        const current = node.nodeValue ?? ""
+        const saved = localizedTextSource.get(node)
+        const original = saved && (current === saved || current === toKannada(saved)) ? saved : toEnglish(current)
+        localizedTextSource.set(node, original)
+        if (!original.trim() || node.parentElement?.closest("script,style,textarea,[contenteditable=true]")) continue
+        node.nodeValue = translate(original)
+      }
+      const elements = root instanceof Element ? [root, ...root.querySelectorAll("[placeholder],[aria-label],[title]")] : Array.from((root as Document).querySelectorAll?.("[placeholder],[aria-label],[title]") ?? [])
+      for (const element of elements) for (const attr of ["placeholder", "aria-label", "title"]) {
+        const current = element.getAttribute(attr)
+        if (!current) continue
+        let attrs = localizedAttributeSource.get(element)
+        if (!attrs) { attrs = new Map(); localizedAttributeSource.set(element, attrs) }
+        const saved = attrs.get(attr)
+        const original = saved && (current === saved || current === toKannada(saved)) ? saved : toEnglish(current)
+        attrs.set(attr, original)
+        element.setAttribute(attr, translate(original))
+      }
+    }
+    translateTree(document.body)
+    const observer = new MutationObserver(records => {
+      observer.disconnect()
+      for (const record of records) {
+        if (record.type === "characterData" && record.target.parentNode) translateTree(record.target.parentNode)
+        for (const node of Array.from(record.addedNodes)) translateTree(node)
+      }
+      observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+    })
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true })
+    return () => observer.disconnect()
+  }, [language])
   const { user, isAuthenticated, role, isLoading, logout } = useAuth()
   const [path, setPath] = useState(() => window.location.pathname + window.location.search + window.location.hash)
   const [query, setQuery] = useState("")
@@ -304,25 +352,14 @@ export default function App() {
     }
   }
 
-  const handleTryCropRecommendation = () => {
+  const handleOpenFarmerInsights = () => {
     if (!isAuthenticated) {
-      setToast("Please log in as a Farmer to access Crop Recommendation.")
-      navigate(`/login?next=${encodeURIComponent("/ai-predict")}`)
+      setToast("Please log in as a Farmer to view Market Insights.")
+      navigate(`/login?next=${encodeURIComponent("/farmer/market-insights")}`)
     } else if (role !== "farmer") {
-      setToast("Crop Recommendation is only available for Farmer accounts.")
+      setToast("Market Insights is available to Farmer accounts.")
     } else {
-      navigate("/ai-predict")
-    }
-  }
-
-  const handleTryPricePrediction = () => {
-    if (!isAuthenticated) {
-      setToast("Please log in as a Farmer to access Price Prediction.")
-      navigate(`/login?next=${encodeURIComponent("/ai-predict")}`)
-    } else if (role !== "farmer") {
-      setToast("Price Prediction is only available for Farmer accounts.")
-    } else {
-      navigate("/ai-predict")
+      navigate("/farmer/market-insights")
     }
   }
 
@@ -332,23 +369,11 @@ export default function App() {
     return "Go to Farmer Dashboard"
   }
 
-  const getCropRecCtaLabel = () => {
-    if (!isAuthenticated) return "Try Crop Recommendation"
-    if (role === "farmer") return "Open Crop Recommendation"
-    return "Farmer Only Feature (Restricted)"
-  }
-
-  const getPricePredCtaLabel = () => {
-    if (!isAuthenticated) return "Try Price Prediction"
-    if (role === "farmer") return "Open Price Prediction"
-    return "Farmer Only Feature (Restricted)"
-  }
-
   if (currentPathname === "/privacy") return <LegalPage kind="privacy" />
   if (currentPathname === "/terms") return <LegalPage kind="terms" />
-  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && currentPathname !== "/crop-recommendation-info" && currentPathname !== "/price-prediction-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/ai-predict": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1}, currentPathname)) return <NotFoundPage />
+  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/market-insights": 1, "/farmer/sales-analytics": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/farmer/payments": 1, "/farmer/wallet": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/consumer/payments": 1, "/consumer/wallet": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1}, currentPathname)) return <NotFoundPage />
 
-  const pageTitle = currentPathname === "/products" ? "Marketplace" : currentPathname === "/" ? "AI-powered agricultural marketplace" : "Agricultural tools and insights"
+  const pageTitle = currentPathname === "/products" ? "Marketplace" : currentPathname === "/" ? "Agricultural marketplace" : "Agricultural tools and insights"
 
   // Unauthorized page
   if (currentPathname === "/unauthorized") return <UnauthorizedPage />
@@ -393,16 +418,21 @@ export default function App() {
   // Protected page routes
   const protectedRoutes: Record<string, { component: React.ReactNode; role?: Role; withLayout?: boolean }> = {
     "/farmer/dashboard": { component: <FarmerDashboardPage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/market-insights": { component: <FarmerMarketInsightsPage />, role: "farmer" },
+    "/farmer/sales-analytics": { component: <FarmerSalesAnalyticsPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/products": { component: <FarmerProductsPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/products/new": { component: <FarmerProductsPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/orders": { component: <FarmerOrdersPage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/payments": { component: <PaymentsWalletPage role="farmer" view="payments" onNavigate={navigate} />, role: "farmer" },
+    "/farmer/wallet": { component: <PaymentsWalletPage role="farmer" view="wallet" onNavigate={navigate} />, role: "farmer" },
     "/consumer/dashboard": { component: <ConsumerDashboardPage onNavigate={navigate} />, role: "consumer" },
     "/consumer-dashboard": { component: <ConsumerDashboardPage onNavigate={navigate} />, role: "consumer" },
+    "/consumer/payments": { component: <PaymentsWalletPage role="consumer" view="payments" onNavigate={navigate} />, role: "consumer" },
+    "/consumer/wallet": { component: <PaymentsWalletPage role="consumer" view="wallet" onNavigate={navigate} />, role: "consumer" },
     "/orders": { component: <ConsumerOrdersPage onNavigate={navigate} />, role: "consumer" },
     "/wishlist": { component: <WishlistPage onNavigate={navigate} />, role: "consumer" },
     "/cart": { component: <CartPage onNavigate={navigate} />, role: "consumer" },
     "/profile": { component: <ProfilePage /> },
-    "/ai-predict": { component: <AIPredictionPage /> },
     "/admin/dashboard": { component: <AdminDashboardPage onNavigate={navigate} />, role: "admin" },
     "/admin/users": { component: <AdminUsersPage onNavigate={navigate} />, role: "admin" },
     "/admin/products": { component: <AdminProductsPage onNavigate={navigate} />, role: "admin" },
@@ -435,7 +465,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-cream text-charcoal font-sans">
-      <SiteMetadata title={pageTitle} description="An AI-powered agricultural marketplace connecting farmers and buyers with fair prices, secure transactions, and practical insights." path={currentPathname} />
+      <SiteMetadata title={pageTitle} description="A direct agricultural marketplace for farmer listings, consumer orders, and crop intelligence tools." path={currentPathname} />
       <Nav
         cartCount={cartCount}
         wishCount={wishlist.size}
@@ -453,20 +483,6 @@ export default function App() {
           onStartSelling={handleStartSelling}
           onNavigate={navigate}
           ctaLabel={getMarketplaceCtaLabel()}
-          isStandalone={true}
-        />
-      ) : currentPathname === "/crop-recommendation-info" ? (
-        <CropRecommendationInfoSection
-          onTry={handleTryCropRecommendation}
-          onNavigate={navigate}
-          ctaLabel={getCropRecCtaLabel()}
-          isStandalone={true}
-        />
-      ) : currentPathname === "/price-prediction-info" ? (
-        <PricePredictionInfoSection
-          onTry={handleTryPricePrediction}
-          onNavigate={navigate}
-          ctaLabel={getPricePredCtaLabel()}
           isStandalone={true}
         />
       ) : isMarketplace && isAuthenticated && role === "consumer" ? (
@@ -497,51 +513,29 @@ export default function App() {
           <Hero onExplore={handleExploreMarketplace} />
 
           <Trust />
-          <section className="mx-auto max-w-6xl px-6 py-20">
-  <div className="mb-10 max-w-2xl">
-    <p className="text-sm font-medium text-green-700">
-      SIMPLE. SMART. FARMER-FIRST.
-    </p>
+          <section id="tools" className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+            <div className="mb-9 max-w-2xl">
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-forest-500">The platform</p>
+              <h2 className="mt-3 font-serif text-3xl font-light leading-tight text-charcoal sm:text-4xl">Tools for growing and selling with confidence.</h2>
+              <p className="mt-4 text-sm leading-relaxed text-charcoal/65 sm:text-base">Review a single, automatic market and crop insights workspace alongside the NegiluAI marketplace.</p>
+            </div>
 
-    <h2 className="mt-3 text-3xl font-serif text-gray-900 md:text-4xl">
-      Everything you need to sell smarter.
-    </h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <button onClick={handleOpenFarmerInsights} className="group rounded-2xl border border-charcoal/10 bg-white p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-forest/30 hover:shadow-md">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-forest/8 text-forest"><BarChart3 size={21} /></span>
+                <span className="mt-5 block font-display text-lg font-bold text-charcoal">Market &amp; crop insights</span>
+                <span className="mt-2 block text-sm leading-relaxed text-charcoal/60">One automatic view for market price, demand outlook, price trends, and crop recommendations.</span>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-forest">View insight preview <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></span>
+              </button>
 
-    <p className="mt-4 text-gray-600">
-      Make better farming decisions, understand market prices,
-      and connect with buyers through one simple platform.
-    </p>
-  </div>
-
-  <div className="grid gap-5 md:grid-cols-3">
-    <div className="rounded-2xl border border-gray-200 bg-white p-6">
-      <h3 className="text-xl font-medium text-gray-900">
-        Choose Better Crops
-      </h3>
-      <p className="mt-3 text-sm leading-6 text-gray-600">
-        Get AI-based crop insights to support better farming decisions.
-      </p>
-    </div>
-
-    <div className="rounded-2xl border border-gray-200 bg-white p-6">
-      <h3 className="text-xl font-medium text-gray-900">
-        Know the Price
-      </h3>
-      <p className="mt-3 text-sm leading-6 text-gray-600">
-        Understand expected market prices before deciding when to sell.
-      </p>
-    </div>
-
-    <div className="rounded-2xl border border-gray-200 bg-white p-6">
-      <h3 className="text-xl font-medium text-gray-900">
-        Reach Buyers
-      </h3>
-      <p className="mt-3 text-sm leading-6 text-gray-600">
-        List your produce and connect with consumers through the marketplace.
-      </p>
-    </div>
-  </div>
-</section>
+              <button onClick={handleExploreMarketplace} className="group rounded-2xl border border-charcoal/10 bg-white p-6 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-forest/30 hover:shadow-md">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-leaf/15 text-leaf"><ShoppingBag size={21} /></span>
+                <span className="mt-5 block font-display text-lg font-bold text-charcoal">Direct marketplace</span>
+                <span className="mt-2 block text-sm leading-relaxed text-charcoal/60">Farmers manage listings, while consumers discover approved produce, save items, and place orders.</span>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-forest">Explore the marketplace <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" /></span>
+              </button>
+            </div>
+          </section>
         </>
       )}
 
@@ -583,6 +577,7 @@ function Nav({
   role: Role | null
   onLogout: () => void
 }) {
+  const [language, changeLanguage] = useLanguage()
   const [open, setOpen] = useState(false)
   const [companyHover, setCompanyHover] = useState(false)
   const [contactHover, setContactHover] = useState(false)
@@ -619,6 +614,12 @@ function Nav({
     setContactHover(false)
   }
 
+  const goBack = () => {
+    if (window.history.length > 1) window.history.back()
+    else go("/")
+  }
+  const isPrimaryPage = ["/", "/farmer/dashboard", "/consumer/dashboard", "/consumer-dashboard", "/admin/dashboard"].includes(window.location.pathname)
+
   return (
     <motion.header
       initial={{ opacity: 0, y: -16 }}
@@ -627,6 +628,9 @@ function Nav({
       className="sticky top-0 z-50 px-3 pt-3 sm:px-5 sm:pt-4"
     >
       <div className="nav-pill mx-auto flex h-16 max-w-7xl items-center justify-between rounded-full border border-cream/70 px-4 shadow-[0_8px_30px_-12px_rgba(28,28,24,0.2)] backdrop-blur-md sm:px-6">
+        {!isPrimaryPage && <button onClick={goBack} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-forest/15 bg-white/70 text-forest transition hover:bg-forest hover:text-white" aria-label="Go back" title="Go back">
+          <ArrowLeft size={18}/>
+        </button>}
         {/* Brand Logo & Responsive Home Button */}
         <button
           onClick={() => go("/")}
@@ -695,13 +699,13 @@ function Nav({
                       initial={{ opacity: 0, x: -8 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.06, duration: 0.2 }}
-                      onClick={() => scrollToSection("ai")}
+                      onClick={() => go("/farmer/market-insights")}
                       className="flex w-full items-start gap-3 rounded-xl p-2.5 text-left transition-colors hover:bg-forest/8"
                     >
                       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-harvest" />
                       <div>
                         <div className="text-xs font-bold text-charcoal">AI Technology</div>
-                        <div className="text-[11px] text-charcoal/60">Mandi price prediction models</div>
+                        <div className="text-[11px] text-charcoal/60">Market trends &amp; crop demand signals</div>
                       </div>
                     </motion.button>
 
@@ -762,6 +766,11 @@ function Nav({
 
         {/* Right Side Action Buttons */}
         <div className="flex items-center gap-2.5">
+          <div className="flex h-9 items-center gap-0.5 rounded-full border border-forest/10 bg-white/70 p-1" role="group" aria-label="Change language">
+            <Languages className="mx-1 h-4 w-4 text-forest/65" aria-hidden="true" />
+            <button type="button" onClick={() => changeLanguage("en")} aria-pressed={language === "en"} className={`rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${language === "en" ? "bg-forest text-white" : "text-forest/70 hover:bg-forest/5"}`}>EN</button>
+            <button type="button" onClick={() => changeLanguage("kn")} aria-pressed={language === "kn"} className={`rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${language === "kn" ? "bg-forest text-white" : "text-forest/70 hover:bg-forest/5"}`}>ಕನ್ನಡ</button>
+          </div>
           {user && role === "consumer" && (
             <button
               onClick={() => go("/wishlist")}
@@ -959,19 +968,23 @@ function Hero({ onExplore }: { onExplore?: () => void }) {
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.7, delay: 0.1 }} className="mt-6 flex items-center gap-4">
           <span className="hidden h-px w-16 bg-forest/30 sm:block" />
-          <span className="font-sans text-[45px] font-semibold text-forest-600">Built for Farmers, Not for Brokers</span>
+          <span className="font-sans text-xl font-semibold text-forest-600 sm:text-2xl md:text-3xl">Built for farmers, from listing to delivery</span>
           <span className="hidden h-px w-16 bg-forest/30 sm:block" />
         </motion.div>
 
         <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.15 }} className="mt-8 font-serif text-6xl font-light leading-[0.95] tracking-tight text-charcoal sm:text-7xl lg:text-8xl">
-          AI for every
+          A fairer market
           <br />
-          farm in Karnataka
+          for every farm
         </motion.h1>
 
         <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }} className="mt-7 max-w-xl text-xl font-medium leading-snug text-charcoal/70">
-          Built for Karnataka&rsquo;s farmers. Powered by AI price intelligence. Delivering fair markets at population scale.
+          List your harvest, connect with buyers, and manage orders in one place. Crop intelligence tools are being prepared alongside the marketplace.
         </motion.p>
+
+        <motion.button onClick={onExplore} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.35 }} className="mt-8 inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3.5 text-sm font-semibold text-cream shadow-sm transition hover:bg-forest-600">
+          Explore the marketplace <ArrowRight size={16} />
+        </motion.button>
 
       </div>
     </section>
@@ -1166,286 +1179,12 @@ function MarketplaceInfoSection({
 }
 
 // ----------------------------------------------------------------------------
-// 2. Crop Recommendation Info Section
-// ----------------------------------------------------------------------------
-
-function CropRecommendationInfoSection({
-  onTry,
-  onNavigate,
-  ctaLabel = "Try Crop Recommendation",
-  isStandalone = false,
-}: {
-  onTry: () => void
-  onNavigate?: (path: string) => void
-  ctaLabel?: string
-  isStandalone?: boolean
-}) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      id="crop-recommendation-info"
-      className="border-b border-charcoal/10 bg-sand-200/40 py-20 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6">
-        {isStandalone && <BackToHomeButton onNavigate={onNavigate} />}
-
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-          {/* Left Column: Info & Workflow */}
-          <div>
-            <div className="font-mono text-xs uppercase tracking-widest text-harvest-600">
-              AI Advisory · Farmer Exclusive
-            </div>
-            <h2 className="mt-3 font-serif text-4xl font-light leading-tight tracking-tight text-charcoal sm:text-5xl">
-              Choose the Right Crop with AI
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-charcoal/70">
-              ನೇಗಿಲುai uses agricultural variables and market demand metrics to recommend optimal crops for your land, helping farmers increase yield and maximize net profits.
-            </p>
-
-            {/* Workflow Stepper */}
-            <div className="mt-8 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-charcoal/50">How It Works</h4>
-              <div className="flex flex-col gap-2 rounded-2xl border border-charcoal/10 bg-white/90 p-4 text-xs font-medium text-charcoal/80 shadow-sm">
-                <div className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-forest text-[10px] font-bold text-cream">1</span>
-                  <span>Farmer enters Location, Soil profile, and Season</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-forest text-[10px] font-bold text-cream">2</span>
-                  <span>ನೇಗಿಲುai system processes input data</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-forest text-[10px] font-bold text-cream">3</span>
-                  <span>AI/ML recommendation system analyzes parameters</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="grid h-5 w-5 place-items-center rounded-full bg-forest text-[10px] font-bold text-cream">4</span>
-                  <span>Suitable crop recommendations & sowing guidance displayed</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Who Can Access */}
-            <div className="mt-6 flex flex-wrap gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-forest/10 px-3 py-1 font-semibold text-forest">
-                <Check className="h-3.5 w-3.5" /> Farmers (Full Access)
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-charcoal/10 px-3 py-1 font-semibold text-charcoal/60">
-                Consumers (View Demo Only)
-              </span>
-            </div>
-
-            <div className="mt-8">
-              <button
-                onClick={onTry}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-cream shadow-md transition-colors hover:bg-forest-600 active:scale-95"
-              >
-                {ctaLabel} <Sparkles className="h-4 w-4 text-harvest" />
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Static Interactive Demo */}
-          <div
-            onClick={onTry}
-            className="group cursor-pointer rounded-3xl border border-harvest/30 bg-gradient-to-br from-harvest-soft/40 via-white to-sand-200/50 p-6 shadow-xl transition-all hover:border-harvest/60 sm:p-8"
-          >
-            <div className="flex items-center justify-between border-b border-charcoal/10 pb-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-harvest-600" />
-                <span className="font-serif text-lg font-semibold text-forest">Crop Recommendation Demo</span>
-              </div>
-              <span className="rounded-full bg-harvest/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-forest">
-                Static Preview
-              </span>
-            </div>
-
-            <div className="mt-6 space-y-4">
-              <div className="rounded-2xl border border-charcoal/10 bg-white/80 p-4">
-                <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-charcoal/50">Example Input</h5>
-                <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="rounded-xl bg-sand/60 p-2">
-                    <span className="block text-[10px] uppercase text-charcoal/50">Location</span>
-                    <span className="font-semibold text-charcoal">Kolar, KA</span>
-                  </div>
-                  <div className="rounded-xl bg-sand/60 p-2">
-                    <span className="block text-[10px] uppercase text-charcoal/50">Soil</span>
-                    <span className="font-semibold text-charcoal">Red Loamy</span>
-                  </div>
-                  <div className="rounded-xl bg-sand/60 p-2">
-                    <span className="block text-[10px] uppercase text-charcoal/50">Season</span>
-                    <span className="font-semibold text-charcoal">Kharif</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Recommendation Output */}
-              <div className="rounded-2xl border border-forest/20 bg-forest/5 p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-forest">Recommended Crop</span>
-                  <span className="rounded-full bg-leaf/20 px-2 py-0.5 font-mono text-[10px] font-bold text-forest">
-                    94% Match
-                  </span>
-                </div>
-                <p className="mt-1 font-serif text-xl font-bold text-forest">Finger Millet (Ragi)</p>
-                <p className="mt-1 text-xs leading-relaxed text-charcoal/70">
-                  Optimal moisture retention for Red Loamy soil with high regional Mandi demand score during Kharif harvest.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-[11px] italic text-charcoal/50">Recommendation generated based on inputs.</span>
-                <span className="text-xs font-bold text-forest group-hover:underline">Try Feature →</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </motion.section>
-  )
-}
-
-// ----------------------------------------------------------------------------
-// 3. Price Prediction Info Section
-// ----------------------------------------------------------------------------
-
-function PricePredictionInfoSection({
-  onTry,
-  onNavigate,
-  ctaLabel = "Try Price Prediction",
-  isStandalone = false,
-}: {
-  onTry: () => void
-  onNavigate?: (path: string) => void
-  ctaLabel?: string
-  isStandalone?: boolean
-}) {
-  return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: "easeOut" }}
-      id="price-prediction-info"
-      className="border-b border-charcoal/10 bg-cream py-20 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-6">
-        {isStandalone && <BackToHomeButton onNavigate={onNavigate} />}
-
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-          {/* Left Column: Static Price Demo Card */}
-          <div
-            onClick={onTry}
-            className="group order-2 cursor-pointer rounded-3xl border border-forest/20 bg-forest p-6 text-cream shadow-xl transition-all hover:border-forest/40 lg:order-1 sm:p-8"
-          >
-            <div className="flex items-center justify-between border-b border-cream/15 pb-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-harvest" />
-                <span className="font-serif text-lg font-semibold text-cream">Price Prediction Demo</span>
-              </div>
-              <span className="rounded-full bg-harvest/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-harvest">
-                Illustrative Example
-              </span>
-            </div>
-
-            <div className="mt-6 space-y-4">
-              <div className="flex items-center justify-between rounded-2xl border border-cream/10 bg-forest-600/60 p-4">
-                <div>
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-cream/60">Commodity</span>
-                  <h5 className="font-serif text-xl font-bold text-cream">Tomato (Hybrid)</h5>
-                  <p className="text-xs text-cream/70">Kolar Mandi · Karnataka</p>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-harvest">+12% Forecast</span>
-                  <p className="font-display text-3xl font-bold text-harvest">
-                    ₹32 <span className="text-xs font-normal text-cream/70">/ kg</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-2 rounded-2xl border border-white/10 bg-white/10 p-4">
-                <div className="flex justify-between text-xs text-cream/80">
-                  <span>Model Confidence</span>
-                  <span className="font-mono font-bold text-harvest">92% Accuracy Score</span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-cream/20">
-                  <div className="h-2 rounded-full bg-harvest" style={{ width: "92%" }} />
-                </div>
-                <div className="flex justify-between pt-1 text-[11px] text-cream/60">
-                  <span>Forecast Range: ₹29 - ₹35 / kg</span>
-                  <span>Peak Window: Days 10–14</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-[11px] italic text-cream/50">*Illustrative prediction example. Actual prices vary.</span>
-                <span className="text-xs font-bold text-harvest group-hover:underline">Try Feature →</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Information & Workflow */}
-          <div className="order-1 lg:order-2">
-            <div className="font-mono text-xs uppercase tracking-widest text-forest-500">
-              Predictive Analytics · Farmer Exclusive
-            </div>
-            <h2 className="mt-3 font-serif text-4xl font-light leading-tight tracking-tight text-charcoal sm:text-5xl">
-              Predict Market Prices Before You Sell
-            </h2>
-            <p className="mt-5 text-lg leading-relaxed text-charcoal/70">
-              ನೇಗಿಲುai uses machine learning models to analyze historical mandi arrivals and demand cycles to estimate upcoming crop prices, helping farmers make informed selling and planning decisions.
-            </p>
-
-            {/* Stepper Workflow */}
-            <div className="mt-8 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-charcoal/50">How It Works</h4>
-              <div className="grid grid-cols-1 gap-2 rounded-2xl border border-charcoal/10 bg-sand-200/50 p-4 text-xs font-medium text-charcoal/80">
-                <div>1. Farmer enters required crop and market information</div>
-                <div>2. System processes input parameters</div>
-                <div>3. Machine Learning model analyzes historical & arrival data</div>
-                <div>4. Predicted price & trend curve generated for decision support</div>
-              </div>
-            </div>
-
-            {/* Who Can Access */}
-            <div className="mt-6 flex flex-wrap gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-forest/10 px-3 py-1 font-semibold text-forest">
-                <Check className="h-3.5 w-3.5" /> Farmers (Full Access)
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-charcoal/10 px-3 py-1 font-semibold text-charcoal/60">
-                Consumers (View Demo Only)
-              </span>
-            </div>
-
-            <div className="mt-8">
-              <button
-                onClick={onTry}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-forest px-8 py-3.5 text-sm font-semibold text-cream shadow-md transition-colors hover:bg-forest-600 active:scale-95"
-              >
-                {ctaLabel} <TrendingUp className="h-4 w-4 text-harvest" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </motion.section>
-  )
-}
-
 // Trust strip
 function Trust() {
-  const partners = ["Farmers",
-    "Consumers",
-    "Fresh Produce",
-    "Fair Prices",
-    "AI Insights",
-    "Direct Markets",
-    "Crop Intelligence",
-    "Market Access",]
+  const partners = ["Farmer listings", "Approved produce", "Direct orders", "Order tracking", "Secure checkout", "Crop tools", "Market access", "Local harvest"]
   return (
     <section className="border-b border-charcoal/10 bg-cream py-12">
-      <p className="text-center font-sans text-xs font-bold tracking-[0.2em] text-charcoal/45">Karnataka grows with ನೇಗಿಲುai</p>
+      <p className="text-center font-sans text-xs font-bold tracking-[0.2em] text-charcoal/45">A connected marketplace for India's farming community</p>
       <div className="marquee-viewport marquee-mask mt-8 overflow-hidden">
         <div className="marquee-track flex w-max items-center gap-16 pr-16">
           {[...partners, ...partners].map((p, i) => (
@@ -1461,7 +1200,7 @@ function Trust() {
 function About({ onExplore }: { onExplore: () => void }) {
   const pillars = [
     [ShieldCheck, "Verified, direct trade", "Every buyer is KYC + GST verified. Farmers deal directly — no commission agents skimming the margin, no opaque mandi cuts."],
-    [Sparkles, "AI price intelligence", "Our models read mandi arrivals, weather, and demand to forecast prices four weeks out, so you know the exact right day to sell."],
+    [Sparkles, "Market price intelligence", "Compare available marketplace offers and recent sales signals. Forecasts will appear when a validated model is connected."],
     [IndianRupee, "Instant INR settlement", "Payments clear the moment produce ships, settled to your bank via Razorpay. No 30-day waits, no bounced cheques."],
     [Truck, "Karnataka cold chain", "Partnered logistics move your harvest fresh from farm to buyer across 400+ districts, with full temperature-tracked lineage."],
   ] as const
@@ -1562,7 +1301,7 @@ function CropCard({ crop, index, wished, onWish, inCart, onAdd, onNavigate }: { 
       </div>
       <div className="mt-1 flex items-center justify-between gap-3 text-xs text-charcoal/50">
         <span className="flex items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{crop.farmer} · {crop.location}</span>
-        <span className={"flex shrink-0 items-center gap-0.5 font-medium " + (up ? "text-forest-500" : "text-clay")}>{up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}{up ? "+" : ""}{crop.trend}%</span>
+        {crop.trend !== 0 && <span className={"flex shrink-0 items-center gap-0.5 font-medium " + (up ? "text-forest-500" : "text-clay")}>{up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}{up ? "+" : ""}{crop.trend}%</span>}
       </div>
     </motion.div>
   )
@@ -1573,83 +1312,13 @@ function MarketplaceEmpty({ onClear }: { onClear: () => void }) {
     <div className="mt-8 flex flex-col items-center justify-center rounded-2xl border border-dashed border-charcoal/20 bg-sand-200/50 px-6 py-20 text-center">
       <div className="grid h-14 w-14 place-items-center rounded-full bg-forest/10 text-forest"><Search className="h-6 w-6" /></div>
       <h3 className="mt-4 font-display text-xl font-bold text-charcoal">No harvest matches that search</h3>
-      <p className="mt-1 max-w-sm text-sm text-charcoal/60">Try a different crop, region, or clear your filters to see everything available on the mandi today.</p>
+      <p className="mt-1 max-w-sm text-sm text-charcoal/60">Try a different crop or region, or clear your filters to see more available farmer listings.</p>
       <button onClick={onClear} className="mt-5 rounded-full bg-forest px-5 py-2 text-sm font-semibold text-cream transition-colors hover:bg-forest-600">Clear filters</button>
     </div>
   )
 }
 
 // AI Price Engine
-function AIPrice() {
-  const chartRef = useRef<HTMLDivElement>(null)
-  const [chartWidth, setChartWidth] = useState(0)
-  const chartHeight = 256
-
-  useEffect(() => {
-    const el = chartRef.current
-    if (!el) return
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width ?? 0
-      if (w > 0) setChartWidth(w)
-    })
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  return (
-    <section id="ai" className="border-y border-forest-600/40 bg-forest text-cream">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-cream/20 bg-cream/5 px-3 py-1 text-xs font-medium text-harvest-soft"><Sparkles className="h-3.5 w-3.5" /> ನೇಗಿಲುai Price Engine</div>
-          <h2 className="mt-6 font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-5xl">Know the best day to sell — before the mandi does.</h2>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-cream/70">Our models blend mandi arrivals, weather, and demand signals to forecast crop prices four weeks ahead, with a clear confidence band on every prediction.</p>
-          <div className="mt-8 grid grid-cols-2 gap-4">
-            <div className="rounded-xl border border-cream/15 bg-cream/5 p-4">
-              <div className="font-mono text-xs uppercase tracking-widest text-harvest-soft">Recommendation</div>
-              <div className="mt-2 font-display text-2xl font-bold">Hold 3 wks</div>
-              <div className="text-xs text-cream/60">Projected +11% upside on Basmati</div>
-            </div>
-            <div className="rounded-xl border border-cream/15 bg-cream/5 p-4">
-              <div className="font-mono text-xs uppercase tracking-widest text-harvest-soft">Confidence</div>
-              <div className="mt-2 flex items-baseline gap-2"><span className="font-display text-2xl font-bold">High</span><span className="font-mono text-sm text-cream/60">94%</span></div>
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-cream/15"><div className="h-full w-[94%] rounded-full bg-harvest" /></div>
-            </div>
-          </div>
-        </div>
-        <div className="min-w-0 rounded-2xl border border-cream/15 bg-cream/[0.04] p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-display text-lg font-bold">Basmati Rice · Pusa 1121</div>
-              <div className="text-xs text-cream/55">Karnal mandi · ₹/kg forecast</div>
-            </div>
-            <div className="rounded-full bg-harvest/20 px-3 py-1 font-mono text-sm font-semibold text-harvest-soft">₹91 in 4 wks</div>
-          </div>
-          <div ref={chartRef} className="mt-4 h-64 w-full">
-            {chartWidth > 0 && (
-              <AreaChart width={chartWidth} height={chartHeight} data={FORECAST} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="hist" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#4a9b5f" stopOpacity={0.5} /><stop offset="100%" stopColor="#4a9b5f" stopOpacity={0} /></linearGradient>
-                  <linearGradient id="fc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#e8b930" stopOpacity={0.5} /><stop offset="100%" stopColor="#e8b930" stopOpacity={0} /></linearGradient>
-                </defs>
-                <XAxis dataKey="week" tick={{ fill: "rgba(246,242,233,0.5)", fontSize: 11, fontFamily: "JetBrains Mono" }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "rgba(246,242,233,0.5)", fontSize: 11, fontFamily: "JetBrains Mono" }} axisLine={false} tickLine={false} domain={[60, 100]} width={44} />
-                <Tooltip cursor={{ stroke: "rgba(246,242,233,0.25)" }} contentStyle={{ background: "#14361f", border: "1px solid rgba(246,242,233,0.2)", borderRadius: 12, color: "#f6f2e9", fontSize: 12, fontFamily: "JetBrains Mono" }} formatter={(v) => [inr(Number(v)) + "/kg", "Price"]} />
-                <ReferenceLine x="Now" stroke="rgba(246,242,233,0.4)" strokeDasharray="4 4" label={{ value: "today", fill: "rgba(246,242,233,0.5)", fontSize: 10, position: "insideTopRight" }} />
-                <Area type="monotone" dataKey="price" stroke="#7bc48c" strokeWidth={2.5} fill="url(#hist)" dot={false} activeDot={{ r: 4, fill: "#e8b930" }} />
-              </AreaChart>
-            )}
-          </div>
-          <div className="mt-3 flex items-center gap-5 text-xs text-cream/60">
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-leaf" /> Historic</span>
-            <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-harvest" /> AI forecast</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// Testimonials
 function Testimonials() {
   const quotes = [
     { quote: "I used to lose a third of my price to agents. On ನೇಗಿಲುai I sell straight to hotels in Bengaluru and get paid the same day.", name: "Harjeet Singh", role: "Rice farmer · Karnal, Haryana", img: "https://images.unsplash.com/photo-1595273670150-bd0c3c392e46?w=120&h=120&fit=crop&auto=format" },
@@ -1733,23 +1402,13 @@ function FooterWordmark() {
 }
 
 function NewsletterSignup() {
-  const [email, setEmail] = useState("")
-  const [website, setWebsite] = useState("")
-  const [done, setDone] = useState(false)
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   return (
     <div className="flex flex-col justify-between gap-6 rounded-2xl border border-charcoal/12 bg-sand-200/40 p-6 sm:flex-row sm:items-center sm:p-8">
       <div className="max-w-sm">
-        <h4 className="font-serif text-xl text-charcoal">Mandi rates, in your inbox</h4>
-        <p className="mt-1.5 text-sm text-charcoal/55">Weekly AI price forecasts and harvest insights. No spam.</p>
+        <h4 className="font-serif text-xl text-charcoal">Agricultural insights, in your inbox</h4>
+        <p className="mt-1.5 text-sm text-charcoal/55">Email updates will be available when the notification service is connected.</p>
       </div>
-      {done ? (<p className="flex items-center gap-2 text-sm font-medium text-forest-500"><Check className="h-4 w-4" /> You&rsquo;re subscribed &mdash; welcome aboard.</p>) : (
-        <form onSubmit={(e) => { e.preventDefault(); if (valid && !website) setDone(true) }} className="flex w-full max-w-sm items-center gap-2">
-          <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@farm.in" aria-label="Email address" className="h-11 w-full rounded-full border border-charcoal/15 bg-cream px-4 text-sm text-charcoal outline-none transition-colors placeholder:text-charcoal/40 focus:border-forest-500" />
-          <button type="submit" disabled={!valid} className="h-11 shrink-0 rounded-full bg-forest px-5 text-sm font-semibold text-cream transition-opacity hover:opacity-90 disabled:opacity-40">Subscribe</button>
-        </form>
-      )}
+      <span className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-forest/15 bg-white px-4 py-2 text-xs font-semibold text-forest sm:self-auto"><span className="h-2 w-2 rounded-full bg-harvest" /> Updates planned</span>
     </div>
   )
 }
@@ -1868,15 +1527,15 @@ function Footer() {
 
     {/* Developer Credits */}
     <div className="flex w-full justify-center py-10">
-      <p className="text-center text-sm text-charcoal/50">
-        Designed by Vivekananda · Developed & Managed by Amogh, Vivek & Yashas
+      <p className="text-center text-sm text-[rgb(54,54,54)]">
+        Designed by Yashas & Vivekananda · Developed & Managed by Yashas, Amogh, Vivek 
         
         <span className="relative inline-flex h-5 w-5 items-center justify-center">
       <span className="absolute h-4 w-4 rounded-full bg-forest-500/25 blur-md" />
       <svg
         viewBox="0 0 24 24"
         fill="currentColor"
-        className="relative h-4 w-4 text-forest-500 drop-shadow-[0_0_6px_rgba(34,197,94,0.65)]"
+        className="relative h-4 w-4 text-[#bd1a1a] drop-shadow-[0_0_6px_rgba(34,197,94,0.65)]"
       >
         <span>with </span>
         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />

@@ -10,7 +10,7 @@ from django.utils import timezone
 from orders.models import OrderItem
 from products.models import Product
 
-from .ml_client import forecast_market_insights
+from .ml_client import fetch_ml_crop_predictions, forecast_market_insights
 
 
 COMPLETED_ORDER_STATUSES = ("confirmed", "processing", "shipped", "delivered")
@@ -301,60 +301,95 @@ def get_farmer_market_insights(farmer, *, crop_name=None, crop_unit=None):
     }
 
 
-def get_farmer_market_insight_crops(farmer):
-    """Build marketplace-wide ML signals grouped by crop and category.
 
-    Listing records are used only as a server-side price source.  The returned
-    contract intentionally contains no farmer or listing identity/count data.
+def get_farmer_market_insight_crops(farmer):
+    """Build ML-backed market signals sourced exclusively from the ML service.
+
+    The returned items are the Karnataka mandi commodities with XGBoost price
+    predictions — never farmer listing prices or dummy marketplace data.
     """
+    now = timezone.now()
+
     if not settings.ML_MARKET_DATA_ENABLED:
         return {
-            "updated_at": timezone.now(),
+            "updated_at": now,
             "source_status": "not_connected",
             "items": [],
         }
 
-    listings = list(
-        Product.objects.filter(is_available=True, approval_status="approved")
-        .order_by("name", "unit", "id")
-    )
-    grouped = {}
-    for listing in listings:
-        key = (listing.name.casefold(), listing.unit)
-        if key not in grouped:
-            grouped[key] = {
-                "crop_name": listing.name,
-                "crop_unit": listing.unit,
-                "category": listing.category,
-            }
+    # Fetch predictions for all Karnataka mandi crops from ML service
+    ml_items = fetch_ml_crop_predictions()
 
-    # Keep crops in the live catalogue after their listings sell out or expire
-    # when actual paid transactions still provide useful history for forecasts.
-    historical_products = Product.objects.filter(
-        order_items__order__status__in=COMPLETED_ORDER_STATUSES,
-        order_items__order__payment__status="paid",
-    ).order_by("name", "unit", "id").distinct()
-    for product in historical_products:
-        key = (product.name.casefold(), product.unit)
-        if key in grouped:
-            continue
-        grouped[key] = {
-            "crop_name": product.name,
-            "crop_unit": product.unit,
-            "category": product.category,
+    if ml_items is None:
+        # ML service is down — return not_connected so UI shows the
+        # "ML market data is not connected yet" empty state
+        return {
+            "updated_at": now,
+            "source_status": "not_connected",
+            "items": [],
         }
 
     items = []
-    for key, product in grouped.items():
-        insights = get_farmer_market_insights(
-            farmer,
-            crop_name=product["crop_name"],
-            crop_unit=product["crop_unit"],
-        )
+    for item in ml_items:
+        commodity = item["commodity"]
+        current_price = item["current_price"]
+        expected_price = item["expected_price"]
+        change_pct = item["expected_change_percent"]
+        forecast = item.get("forecast", {})
+
+        # Build price_outlook in the format the frontend Detail component expects
+        price_outlook = []
+        period_map = [
+            ("Tomorrow", forecast.get("tomorrow"), 1),
+            ("Next week", forecast.get("next_week"), 7),
+            ("Fortnight", forecast.get("fortnight"), 14),
+            ("Next month", forecast.get("next_month"), 30),
+        ]
+        for period_label, pred_price, horizon in period_map:
+            if pred_price is not None and current_price is not None and current_price > 0:
+                pct = round(((pred_price - current_price) / current_price) * 100, 2)
+            elif pred_price is not None:
+                pct = 0.0
+            else:
+                continue
+            price_outlook.append({
+                "period": period_label,
+                "horizon_days": horizon,
+                "expected_price": pred_price,
+                "change_percent": pct,
+                "unit": "INR per kg",
+            })
+
         items.append({
-            **insights,
-            "key": f"{key[0]}::{key[1]}",
-            "category": product["category"],
+            # MarketInsightCrop shape expected by the frontend
+            "key": f"{commodity.lower().replace(' ', '-')}::kg",
+            "category": item["category"],
+            "crop": commodity,
+            "unit": "kg",
+            "market_location": item["district"],
+            "current_price": current_price,
+            "expected_price": expected_price,
+            "expected_change_percent": change_pct,
+            "display_mode": "live",
+            "price_source": "ml_mandi_data",
+            "price_observation_count": 1,
+            "updated_at": now,
+            "forecast_status": "available",
+            "forecast_method": {"name": "XGBoost", "version": "1.0.0", "trained": True},
+            "forecast_disclaimer": (
+                "Price forecasts are generated by XGBoost models trained on "
+                "Karnataka mandi historical data. Not financial advice."
+            ),
+            "market_comparisons": [],
+            "price_outlook": price_outlook,
+            "demand_observed": None,
+            "demand_outlook": [],
+            "historical_prices": [],
+            "crop_recommendations": [],
         })
 
-    return {"updated_at": timezone.now(), "source_status": "connected", "items": items}
+    return {
+        "updated_at": now,
+        "source_status": "connected",
+        "items": items,
+    }

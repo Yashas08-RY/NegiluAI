@@ -1,0 +1,18 @@
+{
+  "title": "ನೇಗಿಲುai — Karnatakas's Agricultural AI Marketplace",
+  "description": "An AI-powered  agricultural marketplace connecting farmers and buyers with real-time price forecasts, secure transactions, and comprehensive dashboards.",
+  "robots": {
+    "index": true
+  },
+  "icons": {
+    "icon": "/favicon.svg"
+  },
+  "openGraph": {
+    "image": "/social-preview.svg"
+  },
+  "analytics": {},
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

@@ -13,10 +13,13 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from pathlib import Path
 from datetime import timedelta
 import os
-
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load .env file automatically
+load_dotenv(BASE_DIR / ".env")
 
 
 # Quick-start development settings - unsuitable for production
@@ -197,10 +200,10 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Internal ML service used by the automatic farmer market-insights endpoint.
 ML_SERVICE_URL = os.environ.get("ML_SERVICE_URL", "http://127.0.0.1:8001")
-ML_SERVICE_TIMEOUT_SECONDS = float(os.environ.get("ML_SERVICE_TIMEOUT_SECONDS", "5"))
+ML_SERVICE_TIMEOUT_SECONDS = float(os.environ.get("ML_SERVICE_TIMEOUT_SECONDS", "10"))
 # Keep market insights empty until a real ML market-data provider is connected.
 # Listing prices must never be presented as ML market prices.
-ML_MARKET_DATA_ENABLED = os.environ.get("ML_MARKET_DATA_ENABLED", "False").lower() == "true"
+ML_MARKET_DATA_ENABLED = True
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = [
     origin.strip()

@@ -137,12 +137,45 @@ class SendPasswordResetOTPView(APIView):
             code_hash=make_password(code),
             expires_at=timezone.now() + timedelta(minutes=10),
         )
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+        <body style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f7f5ed; padding: 30px; margin: 0;">
+            <div style="max-width: 500px; margin: auto; background-color: #ffffff; border-radius: 16px; border: 1px solid #e0ddcf; padding: 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.05);">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <h2 style="color: #1b4d3e; margin: 0; font-size: 26px; font-weight: 700;">ನೇಗಿಲುai</h2>
+                    <p style="color: #6c757d; font-size: 13px; margin-top: 4px;">Smart Agriculture Marketplace & Intelligence</p>
+                </div>
+                <hr style="border: none; border-top: 1px solid #f0eee6; margin: 20px 0;" />
+                <h3 style="color: #2b2d42; font-size: 18px; margin-bottom: 8px;">Password Reset Request</h3>
+                <p style="color: #4a4e69; font-size: 14px; line-height: 1.6;">
+                    Hello {user.username or 'Farmer'},<br/>
+                    We received a request to reset your password. Use the verification code below to proceed:
+                </p>
+                <div style="text-align: center; margin: 28px 0;">
+                    <span style="display: inline-block; font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #1b4d3e; background: #e8f3ed; padding: 12px 28px; border-radius: 12px; border: 1px dashed #2d6a4f;">
+                        {code}
+                    </span>
+                </div>
+                <p style="color: #7d8597; font-size: 13px; line-height: 1.5; text-align: center;">
+                    This code is valid for <strong>10 minutes</strong>.<br/>
+                    If you did not request this, you can safely ignore this email.
+                </p>
+                <hr style="border: none; border-top: 1px solid #f0eee6; margin: 24px 0;" />
+                <p style="color: #adb5bd; font-size: 11px; text-align: center; margin: 0;">
+                    © ನೇಗಿಲುai · Karnataka Agri Marketplace. All rights reserved.
+                </p>
+            </div>
+        </body>
+        </html>
+        """
         try:
             send_mail(
-                subject="ನೇಗಿಲುai password reset code",
+                subject="ನೇಗಿಲುai — Your Password Reset Code",
                 message=f"Your ನೇಗಿಲುai password reset code is {code}. It expires in 10 minutes.",
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
+                html_message=html_content,
                 fail_silently=False,
             )
         except Exception:

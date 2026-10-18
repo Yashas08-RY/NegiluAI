@@ -512,6 +512,8 @@ export default function AuthPage({ mode, onSwitch, onBack }: AuthPageProps) {
       <div className="relative z-10 mt-8 text-center text-xs font-medium text-charcoal/40">
         &copy; {new Date().getFullYear()} ನೇಗಿಲುAI Inc. All rights reserved.
       </div>
+      <h1>Designed by Yashas & Vivekananda · Developed & Managed by Yashas, Amogh, Vivek
+      </h1>
     </div>
   )
 }

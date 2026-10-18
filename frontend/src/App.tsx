@@ -56,6 +56,45 @@ const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"))
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"))
 const AdminProductsPage = lazy(() => import("./pages/AdminProductsPage"))
 const ProfilePage = lazy(() => import("./pages/ProfilePage"))
+
+// Marketplace Pages
+const MarketplaceGrainsPage = lazy(() => import("./pages/MarketplaceGrainsPage"))
+const MarketplaceVegetablesPage = lazy(() => import("./pages/MarketplaceVegetablesPage"))
+const MarketplaceFruitsPage = lazy(() => import("./pages/MarketplaceFruitsPage"))
+const MarketplacePulsesPage = lazy(() => import("./pages/MarketplacePulsesPage"))
+const MarketplaceSpicesPage = lazy(() => import("./pages/MarketplaceSpicesPage"))
+const MarketplaceBulkOrdersPage = lazy(() => import("./pages/MarketplaceBulkOrdersPage"))
+
+// Farmer Pages
+const FarmerListProducePage = lazy(() => import("./pages/FarmerListProducePage"))
+const FarmersAIPricingPage = lazy(() => import("./pages/FarmersAIPricingPage"))
+const FarmersPaymentsPage = lazy(() => import("./pages/FarmersPaymentsPage"))
+const FarmersLogisticsPage = lazy(() => import("./pages/FarmersLogisticsPage"))
+const FarmersAppPage = lazy(() => import("./pages/FarmersAppPage"))
+
+// Resources Pages
+const ResourcesBlogPage = lazy(() => import("./pages/ResourcesBlogPage"))
+const ResourcesMandiRatesPage = lazy(() => import("./pages/ResourcesMandiRatesPage"))
+const ResourcesCropCalendarPage = lazy(() => import("./pages/ResourcesCropCalendarPage"))
+const ResourcesHelpCenterPage = lazy(() => import("./pages/ResourcesHelpCenterPage"))
+const ResourcesAPIDocsPage = lazy(() => import("./pages/ResourcesAPIDocsPage"))
+
+// Company Pages
+const CompanyAboutPage = lazy(() => import("./pages/CompanyAboutPage"))
+const CompanyCareersPage = lazy(() => import("./pages/CompanyCareersPage"))
+const CompanyContactPage = lazy(() => import("./pages/CompanyContactPage"))
+const CompanyPressPage = lazy(() => import("./pages/CompanyPressPage"))
+const CompanyPartnershipsPage = lazy(() => import("./pages/CompanyPartnershipsPage"))
+
+// Legal Pages
+const LegalTrustCenterPage = lazy(() => import("./pages/LegalTrustCenterPage"))
+const LegalTermsOfServicePage = lazy(() => import("./pages/LegalTermsOfServicePage"))
+const LegalPrivacyPolicyPage = lazy(() => import("./pages/LegalPrivacyPolicyPage"))
+const LegalRefundsPage = lazy(() => import("./pages/LegalRefundsPage"))
+
+// Route Verification Page
+const RouteVerificationPage = lazy(() => import("./pages/RouteVerificationPage"))
+
 import Toast from "./components/ui/Toast"
 import SiteMetadata from "./components/SiteMetadata"
 const LegalPage = lazy(() => import("./pages/LegalPage"))
@@ -371,9 +410,75 @@ export default function App() {
 
   if (currentPathname === "/privacy") return <LegalPage kind="privacy" />
   if (currentPathname === "/terms") return <LegalPage kind="terms" />
-  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/market-insights": 1, "/farmer/sales-analytics": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/farmer/payments": 1, "/farmer/wallet": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/consumer/payments": 1, "/consumer/wallet": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1}, currentPathname)) return <NotFoundPage />
 
-  const pageTitle = currentPathname === "/products" ? "Marketplace" : currentPathname === "/" ? "Agricultural marketplace" : "Agricultural tools and insights"
+  // Marketplace routes
+  if (currentPathname === "/marketplace/grains") return <MarketplaceGrainsPage onNavigate={navigate} />
+  if (currentPathname === "/marketplace/vegetables") return <MarketplaceVegetablesPage onNavigate={navigate} />
+  if (currentPathname === "/marketplace/fruits") return <MarketplaceFruitsPage onNavigate={navigate} />
+  if (currentPathname === "/marketplace/pulses") return <MarketplacePulsesPage onNavigate={navigate} />
+  if (currentPathname === "/marketplace/spices") return <MarketplaceSpicesPage onNavigate={navigate} />
+  if (currentPathname === "/marketplace/bulk-orders") return <MarketplaceBulkOrdersPage onNavigate={navigate} />
+
+  // Farmer routes
+  if (currentPathname === "/farmer/list-produce") return <FarmerListProducePage onNavigate={navigate} />
+  if (currentPathname === "/farmer/ai-pricing") return <FarmersAIPricingPage onNavigate={navigate} />
+  if (currentPathname === "/farmer/payments") return <FarmersPaymentsPage onNavigate={navigate} />
+  if (currentPathname === "/farmer/logistics") return <FarmersLogisticsPage onNavigate={navigate} />
+  if (currentPathname === "/farmer/app") return <FarmersAppPage onNavigate={navigate} />
+
+  // Resources routes
+  if (currentPathname === "/resources/blog") return <ResourcesBlogPage onNavigate={navigate} />
+  if (currentPathname === "/resources/mandi-rates") return <ResourcesMandiRatesPage onNavigate={navigate} />
+  if (currentPathname === "/resources/crop-calendar") return <ResourcesCropCalendarPage onNavigate={navigate} />
+  if (currentPathname === "/resources/help-center") return <ResourcesHelpCenterPage onNavigate={navigate} />
+  if (currentPathname === "/resources/api-docs") return <ResourcesAPIDocsPage onNavigate={navigate} />
+
+  // Company routes
+  if (currentPathname === "/company/about") return <CompanyAboutPage onNavigate={navigate} />
+  if (currentPathname === "/company/careers") return <CompanyCareersPage onNavigate={navigate} />
+  if (currentPathname === "/company/contact") return <CompanyContactPage onNavigate={navigate} />
+  if (currentPathname === "/company/press") return <CompanyPressPage onNavigate={navigate} />
+  if (currentPathname === "/company/partnerships") return <CompanyPartnershipsPage onNavigate={navigate} />
+
+  // Legal routes
+  if (currentPathname === "/legal/trust-center") return <LegalTrustCenterPage onNavigate={navigate} />
+  if (currentPathname === "/legal/terms") return <LegalTermsOfServicePage onNavigate={navigate} />
+  if (currentPathname === "/legal/privacy") return <LegalPrivacyPolicyPage onNavigate={navigate} />
+  if (currentPathname === "/legal/refunds") return <LegalRefundsPage onNavigate={navigate} />
+
+  // Route verification page
+  if (currentPathname === "/routes") return <RouteVerificationPage onNavigate={navigate} />
+
+  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/market-insights": 1, "/farmer/sales-analytics": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/farmer/payments": 1, "/farmer/wallet": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/consumer/payments": 1, "/consumer/wallet": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1, "/marketplace/grains": 1, "/marketplace/vegetables": 1, "/marketplace/fruits": 1, "/marketplace/pulses": 1, "/marketplace/spices": 1, "/marketplace/bulk-orders": 1, "/farmer/list-produce": 1, "/farmer/ai-pricing": 1, "/farmer/payments": 1, "/farmer/logistics": 1, "/farmer/app": 1, "/resources/blog": 1, "/resources/mandi-rates": 1, "/resources/crop-calendar": 1, "/resources/help-center": 1, "/resources/api-docs": 1, "/company/about": 1, "/company/careers": 1, "/company/contact": 1, "/company/press": 1, "/company/partnerships": 1, "/legal/trust-center": 1, "/legal/terms": 1, "/legal/privacy": 1, "/legal/refunds": 1, "/routes": 1}, currentPathname)) return <NotFoundPage />
+
+  const pageTitle = currentPathname === "/products" ? "Marketplace" :
+    currentPathname === "/marketplace/grains" ? "Grains Marketplace" :
+    currentPathname === "/marketplace/vegetables" ? "Vegetables Marketplace" :
+    currentPathname === "/marketplace/fruits" ? "Fruits Marketplace" :
+    currentPathname === "/marketplace/pulses" ? "Pulses Marketplace" :
+    currentPathname === "/marketplace/spices" ? "Spices Marketplace" :
+    currentPathname === "/marketplace/bulk-orders" ? "Bulk Orders" :
+    currentPathname === "/farmer/list-produce" ? "List Your Produce" :
+    currentPathname === "/farmer/ai-pricing" ? "AI Price Recommendation" :
+    currentPathname === "/farmer/payments" ? "Payments & Transactions" :
+    currentPathname === "/farmer/logistics" ? "Logistics & Delivery" :
+    currentPathname === "/farmer/app" ? "Farmer App" :
+    currentPathname === "/resources/blog" ? "Agricultural Knowledge Hub" :
+    currentPathname === "/resources/mandi-rates" ? "Mandi Rates" :
+    currentPathname === "/resources/crop-calendar" ? "Crop Calendar" :
+    currentPathname === "/resources/help-center" ? "Help Center" :
+    currentPathname === "/resources/api-docs" ? "API Documentation" :
+    currentPathname === "/company/about" ? "About NegiluAI" :
+    currentPathname === "/company/careers" ? "Careers" :
+    currentPathname === "/company/contact" ? "Contact Us" :
+    currentPathname === "/company/press" ? "Press & Media" :
+    currentPathname === "/company/partnerships" ? "Partnership Opportunities" :
+    currentPathname === "/legal/trust-center" ? "Trust & Safety Center" :
+    currentPathname === "/legal/terms" ? "Terms of Service" :
+    currentPathname === "/legal/privacy" ? "Privacy Policy" :
+    currentPathname === "/legal/refunds" ? "Refund Policy" :
+    currentPathname === "/" ? "Agricultural marketplace" :
+    "Agricultural tools and insights"
 
   // Unauthorized page
   if (currentPathname === "/unauthorized") return <UnauthorizedPage />
@@ -425,6 +530,11 @@ export default function App() {
     "/farmer/orders": { component: <FarmerOrdersPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/payments": { component: <PaymentsWalletPage role="farmer" view="payments" onNavigate={navigate} />, role: "farmer" },
     "/farmer/wallet": { component: <PaymentsWalletPage role="farmer" view="wallet" onNavigate={navigate} />, role: "farmer" },
+    "/farmer/list-produce": { component: <FarmerListProducePage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/ai-pricing": { component: <FarmersAIPricingPage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/payments": { component: <FarmersPaymentsPage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/logistics": { component: <FarmersLogisticsPage onNavigate={navigate} />, role: "farmer" },
+    "/farmer/app": { component: <FarmersAppPage onNavigate={navigate} />, role: "farmer" },
     "/consumer/dashboard": { component: <ConsumerDashboardPage onNavigate={navigate} />, role: "consumer" },
     "/consumer-dashboard": { component: <ConsumerDashboardPage onNavigate={navigate} />, role: "consumer" },
     "/consumer/payments": { component: <PaymentsWalletPage role="consumer" view="payments" onNavigate={navigate} />, role: "consumer" },
@@ -436,6 +546,7 @@ export default function App() {
     "/admin/dashboard": { component: <AdminDashboardPage onNavigate={navigate} />, role: "admin" },
     "/admin/users": { component: <AdminUsersPage onNavigate={navigate} />, role: "admin" },
     "/admin/products": { component: <AdminProductsPage onNavigate={navigate} />, role: "admin" },
+    "/routes": { component: <RouteVerificationPage onNavigate={navigate} /> },
   }
 
   const guardedRoute = protectedRoutes[currentPathname]
@@ -1504,22 +1615,52 @@ function Footer() {
           </h4>
 
           <ul className="mt-5 space-y-3">
-            {links.map((l) => (
-              <li key={l}>
-                <a
-                  href={l === "Terms of service" ? "/terms" : l === "Privacy policy" ? "/privacy" : "#"}
-                  onClick={(event) => {
-                    if (l === "Terms of service" || l === "Privacy policy") {
-                      event.preventDefault()
-                      navigate(l === "Terms of service" ? "/terms" : "/privacy")
-                    }
-                  }}
-                  className="text-[15px] text-charcoal/75 transition-colors hover:text-forest"
-                >
-                  {l}
-                </a>
-              </li>
-            ))}
+            {links.map((l) => {
+              // Determine the correct route based on the link text
+              let route = "#";
+              if (l === "Grains") route = "/marketplace/grains";
+              else if (l === "Vegetables") route = "/marketplace/vegetables";
+              else if (l === "Fruits") route = "/marketplace/fruits";
+              else if (l === "Pulses") route = "/marketplace/pulses";
+              else if (l === "Spices") route = "/marketplace/spices";
+              else if (l === "Bulk orders") route = "/marketplace/bulk-orders";
+              else if (l === "List produce") route = "/farmer/list-produce";
+              else if (l === "AI pricing") route = "/farmer/ai-pricing";
+              else if (l === "Payments") route = "/farmer/payments";
+              else if (l === "Logistics") route = "/farmer/logistics";
+              else if (l === "Farmer app") route = "/farmer/app";
+              else if (l === "Blog") route = "/resources/blog";
+              else if (l === "Mandi rates") route = "/resources/mandi-rates";
+              else if (l === "Crop calendar") route = "/resources/crop-calendar";
+              else if (l === "Help center") route = "/resources/help-center";
+              else if (l === "API docs") route = "/resources/api-docs";
+              else if (l === "About us") route = "/company/about";
+              else if (l === "Careers") route = "/company/careers";
+              else if (l === "Contact") route = "/company/contact";
+              else if (l === "Press") route = "/company/press";
+              else if (l === "Partnerships") route = "/company/partnerships";
+              else if (l === "Trust center") route = "/legal/trust-center";
+              else if (l === "Terms of service") route = "/terms";
+              else if (l === "Privacy policy") route = "/privacy";
+              else if (l === "Refunds") route = "/legal/refunds";
+
+              return (
+                <li key={l}>
+                  <a
+                    href={route}
+                    onClick={(event) => {
+                      if (l === "Terms of service" || l === "Privacy policy") {
+                        event.preventDefault()
+                        navigate(l === "Terms of service" ? "/terms" : "/privacy")
+                      }
+                    }}
+                    className="text-[15px] text-charcoal/75 transition-colors hover:text-forest"
+                  >
+                    {l}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

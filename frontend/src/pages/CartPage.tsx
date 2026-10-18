@@ -27,7 +27,13 @@ const money = (v: string | number) => '₹' + Number(v).toLocaleString('en-IN');
 export default function CartPage({ onNavigate }: CartPageProps) {
   const [cart, setCart] = useState<ApiCart | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [address, setAddress] = useState('');
+  const [name, setName] = useState('');
+  const [addressLine1, setAddressLine1] = useState('');
+  const [addressLine2, setAddressLine2] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [phone, setPhone] = useState('');
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [orderConfirmed, setOrderConfirmed] = useState<number | null>(null);
 
@@ -48,11 +54,11 @@ export default function CartPage({ onNavigate }: CartPageProps) {
 
   const updateQuantity = async (itemId: number, newQty: number) => {
     if (newQty < 1) return;
-    
+
     // Optimistic update
     setCart(prev => {
       if (!prev) return prev;
-      const updatedItems = prev.items.map(item => 
+      const updatedItems = prev.items.map(item =>
         item.id === itemId ? { ...item, quantity: newQty } : item
       );
       // Recalculate total roughly
@@ -85,15 +91,62 @@ export default function CartPage({ onNavigate }: CartPageProps) {
   };
 
   const handleCheckout = async () => {
-    if (!address.trim()) {
-      alert("Please enter a delivery address");
+    // Validate all required fields
+    if (!name.trim()) {
+      alert("Please enter your full name");
       return;
     }
-    
+
+    if (!addressLine1.trim()) {
+      alert("Please enter your street address");
+      return;
+    }
+
+    if (!city.trim()) {
+      alert("Please enter your city");
+      return;
+    }
+
+    if (!state.trim()) {
+      alert("Please enter your state/province");
+      return;
+    }
+
+    if (!pincode.trim()) {
+      alert("Please enter your PIN code");
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pincode)) {
+      alert("Please enter a valid 6-digit PIN code");
+      return;
+    }
+
+    if (!phone.trim()) {
+      alert("Please enter your phone number");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(phone)) {
+      alert("Please enter a valid 10-digit phone number");
+      return;
+    }
+
+    // Format delivery address for backward compatibility
+    const formattedAddress = [
+      name,
+      addressLine1,
+      addressLine2.trim() ? addressLine2 : undefined,
+      city,
+      state,
+      pincode,
+      phone
+    ].filter(Boolean).join(', ');
+
     setIsCheckingOut(true);
     let checkoutOpened = false;
     try {
-      const response = await api.checkout(address);
+      const response = await api.checkout(formattedAddress);
       const confirmedId = response.order?.id || response.id;
       if (!confirmedId) throw new Error('The server did not return an order ID.');
       const paymentOrder = await api.createPaymentOrder(confirmedId);
@@ -118,7 +171,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
         amount: paymentOrder.amount,
         currency: paymentOrder.currency,
         order_id: paymentOrder.razorpay_order_id,
-        name: 'ನೇಗಿಲುai',
+        name: 'नेगिलूai',
         description: `Order #${confirmedId}`,
         handler: async (payment: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           try {
@@ -160,7 +213,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
   if (orderConfirmed) {
     return (
       <div className="min-h-screen bg-cream p-4 md:p-8 flex items-center justify-center">
-        <motion.div 
+        <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           className="bg-white rounded-3xl border border-charcoal/10 p-12 max-w-lg w-full text-center shadow-xl"
@@ -174,13 +227,13 @@ export default function CartPage({ onNavigate }: CartPageProps) {
             ID: {orderConfirmed}
           </p>
           <div className="space-y-3">
-            <button 
+            <button
               onClick={() => onNavigate('/orders')}
               className="w-full py-4 rounded-full bg-forest text-cream font-medium hover:bg-forest-600 transition-colors"
             >
               View My Orders
             </button>
-            <button 
+            <button
               onClick={() => onNavigate('/products')}
               className="w-full py-4 rounded-full bg-transparent text-forest border border-forest font-medium hover:bg-forest/5 transition-colors"
             >
@@ -197,7 +250,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
   return (
     <div className="min-h-screen bg-cream p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
-        
+
         {/* Header */}
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-forest/10 flex items-center justify-center">
@@ -210,7 +263,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
         </div>
 
         {isEmpty ? (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="bg-white rounded-3xl border border-charcoal/10 p-16 flex flex-col items-center text-center max-w-2xl mx-auto mt-12"
@@ -220,7 +273,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
             <p className="text-charcoal/60 mb-8 max-w-md">
               Looks like you haven't added anything to your cart yet. Explore our marketplace to find fresh produce.
             </p>
-            <button 
+            <button
               onClick={() => onNavigate('/products')}
               className="px-8 py-4 rounded-full bg-forest text-cream font-medium hover:bg-forest-600 transition-colors text-lg"
             >
@@ -229,7 +282,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
           </motion.div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-            
+
             {/* Left: Cart Items */}
             <div className="lg:col-span-2 space-y-4">
               <AnimatePresence mode="popLayout">
@@ -267,9 +320,9 @@ export default function CartPage({ onNavigate }: CartPageProps) {
 
                         {/* Controls */}
                         <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-4 border-t border-charcoal/10 sm:border-t-0 pt-4 sm:pt-0 w-full sm:w-auto">
-                          
+
                           <div className="flex items-center gap-3 bg-sand/30 rounded-full p-1 border border-charcoal/5">
-                            <button 
+                            <button
                               onClick={() => updateQuantity(item.id, item.quantity - 1)}
                               disabled={item.quantity <= 1}
                               className="w-8 h-8 rounded-full flex items-center justify-center bg-white shadow-sm text-charcoal hover:bg-forest hover:text-cream transition-colors disabled:opacity-50 disabled:hover:bg-white disabled:hover:text-charcoal"
@@ -279,7 +332,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                             <span className="w-6 text-center font-medium font-mono text-charcoal">
                               {item.quantity}
                             </span>
-                            <button 
+                            <button
                               onClick={() => updateQuantity(item.id, item.quantity + 1)}
                               className="w-8 h-8 rounded-full flex items-center justify-center bg-white shadow-sm text-charcoal hover:bg-forest hover:text-cream transition-colors"
                             >
@@ -294,7 +347,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                                 {money(Number(product.price) * item.quantity)}
                               </p>
                             </div>
-                            <button 
+                            <button
                               onClick={() => removeItem(item.id)}
                               className="w-10 h-10 rounded-full bg-clay/10 text-clay flex items-center justify-center hover:bg-clay hover:text-cream transition-colors shrink-0"
                               title="Remove item"
@@ -313,13 +366,13 @@ export default function CartPage({ onNavigate }: CartPageProps) {
 
             {/* Right: Summary Sidebar */}
             <div className="lg:sticky lg:top-8">
-              <motion.div 
+              <motion.div
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 className="bg-white rounded-3xl border border-charcoal/10 p-6 sm:p-8 space-y-6"
               >
                 <h2 className="text-xl font-serif text-forest border-b border-charcoal/10 pb-4">Order Summary</h2>
-                
+
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between text-charcoal/80">
                     <span>Subtotal ({cart.items.length} items)</span>
@@ -337,17 +390,88 @@ export default function CartPage({ onNavigate }: CartPageProps) {
 
                 <div className="space-y-3 pt-6 border-t border-charcoal/10">
                   <label className="block text-sm font-medium text-charcoal">Delivery Address</label>
-                  <textarea 
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Enter your full delivery address here..."
-                    className="w-full h-24 rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-charcoal placeholder:text-charcoal/30 focus:outline-none focus:border-forest focus:ring-1 focus:ring-forest resize-none"
-                  />
+                  <div className="space-y-2">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">Full Name</label>
+                        <input
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">Phone Number</label>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="Enter 10-digit mobile number"
+                          className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">Address Line 1</label>
+                      <input
+                        type="text"
+                        value={addressLine1}
+                        onChange={(e) => setAddressLine1(e.target.value)}
+                        placeholder="Street address, building, apartment"
+                        className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">Address Line 2 (Optional)</label>
+                      <input
+                        type="text"
+                        value={addressLine2}
+                        onChange={(e) => setAddressLine2(e.target.value)}
+                        placeholder="Area, landmark, etc."
+                        className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                      />
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">City</label>
+                        <input
+                          type="text"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          placeholder="Enter your city"
+                          className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">State/Province</label>
+                        <input
+                          type="text"
+                          value={state}
+                          onChange={(e) => setState(e.target.value)}
+                          placeholder="Enter your state"
+                          className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-charcoal/60">PIN Code</label>
+                      <input
+                        type="text"
+                        value={pincode}
+                        onChange={(e) => setPincode(e.target.value)}
+                        maxLength={6}
+                        placeholder="6-digit PIN code"
+                        className="w-full rounded-xl border border-charcoal/20 bg-cream/30 p-3 text-sm font-sans outline-none transition-all focus:border-forest focus:bg-white focus:ring-1 focus:ring-forest"
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <button 
+                <button
                   onClick={handleCheckout}
-                  disabled={isCheckingOut || !address.trim() || subtotal === 0}
+                  disabled={isCheckingOut || !name.trim() || !addressLine1.trim() || !city.trim() || !state.trim() || !pincode.trim() || !/^\d{6}$/.test(pincode) || !phone.trim() || !/^\d{10}$/.test(phone) || subtotal === 0}
                   className="w-full py-4 rounded-full bg-forest text-cream font-medium text-lg hover:bg-forest-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed group"
                 >
                   {isCheckingOut ? (
@@ -358,7 +482,7 @@ export default function CartPage({ onNavigate }: CartPageProps) {
                     </>
                   )}
                 </button>
-                
+
                 <p className="text-xs text-center text-charcoal/50 mt-4">
                   By placing your order, you agree to our Terms of Service and Privacy Policy.
                 </p>

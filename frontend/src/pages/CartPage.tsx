@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, Minus, Plus, Trash2, ArrowRight, CheckCircle2, Package, Loader2 } from 'lucide-react';
 import { api, type ApiCart, type ApiCartItem } from '../api';
+import { RAZORPAY_LOGO_BASE64 } from '../assets/logoBase64';
 
 interface CartPageProps {
   onNavigate: (path: string) => void;
@@ -171,8 +172,16 @@ export default function CartPage({ onNavigate }: CartPageProps) {
         amount: paymentOrder.amount,
         currency: paymentOrder.currency,
         order_id: paymentOrder.razorpay_order_id,
-        name: 'नेगिलूai',
+        name: 'NegiluAi',
         description: `Order #${confirmedId}`,
+        image: RAZORPAY_LOGO_BASE64,
+        prefill: {
+          name: name.trim() || undefined,
+          contact: phone.trim() || undefined,
+        },
+        theme: {
+          color: '#25372d',
+        },
         handler: async (payment: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
           try {
             await api.verifyPayment(confirmedId, payment);

@@ -88,7 +88,7 @@ class CheckoutApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    @override_settings(ALLOW_DEMO_PAYMENTS=True)
+    @override_settings(ALLOW_DEMO_PAYMENTS=True, RAZORPAY_KEY_ID="", RAZORPAY_KEY_SECRET="")
     def test_demo_checkout_payment_order_and_verification(self):
         self.client.force_authenticate(user=self.consumer)
         self.client.post("/api/cart-items/", {"product": self.product.id, "quantity": 2}, format="json")

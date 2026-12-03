@@ -1,5 +1,6 @@
 import hashlib
 import json
+import random
 
 from django.db import transaction
 from django.utils import timezone
@@ -113,6 +114,8 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self.request.user, "is_staff", False) or getattr(self.request.user, "role", "") == "admin":
+            return Order.objects.all().prefetch_related("items")
         return Order.objects.filter(
             user=self.request.user
         ).prefetch_related("items")
@@ -207,6 +210,42 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({"detail": "Only unpaid pending orders can be cancelled."}, status=400)
         release_order_stock(order=order)
         return Response({"message": "Order cancelled and stock returned.", "order_status": "cancelled"})
+
+    @action(detail=True, methods=["post"], url_path="advance-status")
+    def advance_status(self, request, pk=None):
+        """Advance the order tracking status for demonstration and testing (admin only)."""
+        if not (getattr(request.user, 'is_staff', False) or getattr(request.user, 'role', '') == 'admin'):
+            return Response({"detail": "Admin access required."}, status=status.HTTP_403_FORBIDDEN)
+
+        order = self.get_object()
+        transitions = {
+            "pending": "confirmed",
+            "confirmed": "processing",
+            "processing": "shipped",
+            "shipped": "delivered",
+        }
+        requested_status = request.data.get("status") if isinstance(request.data, dict) else None
+        target_status = requested_status or transitions.get(order.status)
+        if not target_status or target_status == order.status:
+            return Response({"detail": f"Order is already {order.status}."}, status=status.HTTP_400_BAD_REQUEST)
+
+        valid_statuses = dict(Order.STATUS_CHOICES)
+        if target_status not in valid_statuses:
+            return Response({"detail": f"Invalid status {target_status}."}, status=status.HTTP_400_BAD_REQUEST)
+
+        order.status = target_status
+        update_fields = ["status", "updated_at"]
+        if target_status == "shipped" and not order.tracking_id:
+            order.courier_name = (request.data.get("courier_name") if isinstance(request.data, dict) else None) or "Negilu Express"
+            order.tracking_id = (request.data.get("tracking_id") if isinstance(request.data, dict) else None) or f"NGL{order.id:04d}KA{random.randint(1000, 9999)}"
+            order.shipped_at = timezone.now()
+            update_fields.extend(["courier_name", "tracking_id", "shipped_at"])
+        elif target_status == "delivered" and not order.delivered_at:
+            order.delivered_at = timezone.now()
+            update_fields.append("delivered_at")
+
+        order.save(update_fields=update_fields)
+        return Response(OrderSerializer(order).data)
 
 
 class FarmerOrderItemViewSet(viewsets.ReadOnlyModelViewSet):

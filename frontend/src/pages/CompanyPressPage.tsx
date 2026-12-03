@@ -268,7 +268,7 @@ export default function CompanyPressPage({ onNavigate }: { onNavigate: (path: st
               </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

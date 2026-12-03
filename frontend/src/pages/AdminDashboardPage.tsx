@@ -1,16 +1,80 @@
 import React from "react";
 import { motion } from "motion/react";
-import { Shield, Users, ShoppingBag, Package, IndianRupee, Clock, CheckCircle, ChevronRight, Activity, Sprout, ClipboardList } from "lucide-react";
+import { 
+  Shield, Users, ShoppingBag, Package, IndianRupee, Clock, CheckCircle, 
+  ChevronRight, Activity, Sprout, ClipboardList, Truck, CheckCircle2, 
+  PackageCheck, RotateCcw, Loader2, Sparkles, Search, ArrowRight, RefreshCw,
+  ExternalLink
+} from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from "recharts";
 
-import { api } from "../api";
+import { api, type ApiOrder } from "../api";
 
 export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [stats, setStats] = React.useState<any>(null);
+  const [orders, setOrders] = React.useState<ApiOrder[]>([]);
+  const [loadingOrders, setLoadingOrders] = React.useState(true);
+  const [updatingOrderId, setUpdatingOrderId] = React.useState<number | null>(null);
+  const [orderSearch, setOrderSearch] = React.useState("");
+  const [orderFilter, setOrderFilter] = React.useState("all");
+
+  const loadOrders = React.useCallback(async () => {
+    try {
+      setLoadingOrders(true);
+      const res = await api.orders();
+      setOrders(res?.results || []);
+    } catch (err) {
+      console.error("Failed to load orders for admin", err);
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, []);
 
   React.useEffect(() => {
     api.adminOverview().then(data => setStats(data)).catch(() => {});
-  }, []);
+    loadOrders();
+  }, [loadOrders]);
+
+  const handleAdvance = async (orderId: number, targetStatus?: string) => {
+    try {
+      setUpdatingOrderId(orderId);
+      const updated = await api.advanceOrderStatus(orderId, targetStatus);
+      setOrders(prev => prev.map(o => o.id === orderId ? updated : o));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to update order status");
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  };
+
+  const getStatusBadge = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'delivered': return 'bg-forest/10 text-forest border-forest/20';
+      case 'cancelled': return 'bg-clay/15 text-clay border-clay/25';
+      case 'shipped': return 'bg-forest/5 text-forest border-forest/15';
+      case 'processing': return 'bg-harvest/15 text-charcoal border-harvest/30';
+      case 'confirmed': return 'bg-leaf/10 text-forest border-leaf/20';
+      case 'pending': return 'bg-sand text-charcoal/70 border-charcoal/15';
+      default: return 'bg-sand text-charcoal/60 border-charcoal/10';
+    }
+  };
+
+  const getNextAction = (order: ApiOrder) => {
+    switch (order.status) {
+      case 'pending':
+        return { label: 'Confirm Order', target: 'confirmed', icon: CheckCircle2 };
+      case 'confirmed':
+        return { label: 'Mark Packed & Ready', target: 'processing', icon: PackageCheck };
+      case 'processing':
+        return { label: 'Dispatch & Ship', target: 'shipped', icon: Truck };
+      case 'shipped':
+        return { label: 'Mark Delivered', target: 'delivered', icon: CheckCircle2 };
+      case 'delivered':
+        return { label: 'Reset (Demo)', target: 'confirmed', icon: RotateCcw };
+      default:
+        return null;
+    }
+  };
   
   // The backend currently exposes a revenue total, not a monthly time series.
   const revenueData: { month: string; revenue: number }[] = [];
@@ -272,6 +336,189 @@ export default function AdminDashboardPage({ onNavigate }: { onNavigate: (path: 
             </motion.div>
             
           </div>
+
+          {/* Order Management & Tracking Simulator Section */}
+          <motion.div variants={itemVariants} className="rounded-3xl border border-charcoal/10 bg-white p-6 md:p-8 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-charcoal/10">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="p-2 rounded-xl bg-forest/10 text-forest">
+                    <Truck className="h-5 w-5" />
+                  </div>
+                  <h3 className="font-serif text-2xl text-forest">Order Fulfillment & Tracking Simulator</h3>
+                  <span className="ml-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-forest/10 text-forest">
+                    {orders.length} Orders
+                  </span>
+                </div>
+                <p className="text-sm text-charcoal/60">
+                  Control order progression and simulate live Flipkart-style tracking updates (Packed → Shipped → Delivered)
+                </p>
+              </div>
+
+              {/* Controls: Search, Filter, Refresh */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-charcoal/40 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Search order #, courier..."
+                    className="pl-9 pr-3 py-1.5 text-xs rounded-xl border border-charcoal/15 bg-cream/30 focus:outline-none focus:ring-2 focus:ring-forest/20 text-charcoal"
+                  />
+                </div>
+
+                <select
+                  value={orderFilter}
+                  onChange={(e) => setOrderFilter(e.target.value)}
+                  className="px-3 py-1.5 text-xs rounded-xl border border-charcoal/15 bg-white text-charcoal focus:outline-none focus:ring-2 focus:ring-forest/20"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="processing">Processing (Packed)</option>
+                  <option value="shipped">Shipped</option>
+                  <option value="delivered">Delivered</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+
+                <button
+                  onClick={loadOrders}
+                  disabled={loadingOrders}
+                  className="p-2 rounded-xl border border-charcoal/15 text-charcoal/70 hover:bg-forest/5 hover:text-forest transition-colors disabled:opacity-50"
+                  title="Refresh orders"
+                >
+                  <RefreshCw className={`w-4 h-4 ${loadingOrders ? 'animate-spin text-forest' : ''}`} />
+                </button>
+              </div>
+            </div>
+
+            {/* Orders Table / Cards */}
+            <div className="mt-6">
+              {loadingOrders ? (
+                <div className="py-12 flex flex-col items-center justify-center text-charcoal/50 gap-2">
+                  <Loader2 className="w-8 h-8 animate-spin text-forest" />
+                  <p className="text-sm">Loading orders catalogue...</p>
+                </div>
+              ) : orders.length === 0 ? (
+                <div className="py-12 text-center text-charcoal/50 bg-cream/20 rounded-2xl border border-dashed border-charcoal/15">
+                  <Package className="w-8 h-8 mx-auto text-charcoal/30 mb-2" />
+                  <p className="text-sm font-medium">No orders found in the system.</p>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-charcoal/10 text-xs font-semibold text-charcoal/60 uppercase tracking-wider">
+                        <th className="py-3 px-4">Order ID & Date</th>
+                        <th className="py-3 px-4">Items Summary</th>
+                        <th className="py-3 px-4">Total</th>
+                        <th className="py-3 px-4">Courier & Tracking</th>
+                        <th className="py-3 px-4">Current Status</th>
+                        <th className="py-3 px-4 text-right">Simulator Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-charcoal/8 text-sm">
+                      {orders
+                        .filter((o) => {
+                          if (orderFilter !== "all" && o.status.toLowerCase() !== orderFilter.toLowerCase()) return false;
+                          if (orderSearch.trim()) {
+                            const q = orderSearch.toLowerCase();
+                            const matchId = `ngl-${o.id}`.includes(q) || `${o.id}`.includes(q);
+                            const matchCourier = o.courier_name?.toLowerCase().includes(q) || false;
+                            const matchTracking = o.tracking_id?.toLowerCase().includes(q) || false;
+                            return matchId || matchCourier || matchTracking;
+                          }
+                          return true;
+                        })
+                        .map((order) => {
+                          const action = getNextAction(order);
+                          const isUpdating = updatingOrderId === order.id;
+
+                          return (
+                            <tr key={order.id} className="hover:bg-cream/20 transition-colors">
+                              {/* Order ID & Date */}
+                              <td className="py-3.5 px-4 font-medium text-charcoal">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono font-bold text-forest">#{order.id.toString().padStart(4, '0')}</span>
+                                </div>
+                                <div className="text-xs text-charcoal/50 mt-0.5">
+                                  {new Date(order.created_at).toLocaleDateString('en-IN', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </div>
+                              </td>
+
+                              {/* Items */}
+                              <td className="py-3.5 px-4 text-charcoal/80 text-xs">
+                                <p className="font-medium text-charcoal">
+                                  {order.items?.length || 0} produce item{(order.items?.length || 0) > 1 ? 's' : ''}
+                                </p>
+                                <p className="text-charcoal/50 truncate max-w-[200px]">
+                                  {order.items?.map((it) => `${it.product_name} (${it.quantity})`).join(', ') || 'No item details'}
+                                </p>
+                              </td>
+
+                              {/* Total Amount */}
+                              <td className="py-3.5 px-4 font-semibold text-charcoal font-display">
+                                ₹{Number(order.total_amount).toLocaleString('en-IN')}
+                              </td>
+
+                              {/* Courier & Tracking */}
+                              <td className="py-3.5 px-4 text-xs">
+                                {order.tracking_id ? (
+                                  <div>
+                                    <div className="font-mono text-forest font-semibold">{order.tracking_id}</div>
+                                    <div className="text-charcoal/50 text-[11px]">{order.courier_name || 'Negilu Logistics'}</div>
+                                  </div>
+                                ) : (
+                                  <span className="text-charcoal/40 italic">Awaiting dispatch</span>
+                                )}
+                              </td>
+
+                              {/* Status Badge */}
+                              <td className="py-3.5 px-4">
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold capitalize border ${getStatusBadge(order.status)}`}>
+                                  {order.status}
+                                </span>
+                              </td>
+
+                              {/* Simulator Action Button */}
+                              <td className="py-3.5 px-4 text-right">
+                                {action ? (
+                                  <button
+                                    onClick={() => handleAdvance(order.id, action.target)}
+                                    disabled={isUpdating}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold shadow-xs transition-all disabled:opacity-50 ${
+                                      order.status === 'delivered'
+                                        ? 'bg-cream text-charcoal/80 border border-charcoal/20 hover:bg-sand/40'
+                                        : 'bg-forest text-cream hover:bg-forest/90'
+                                    }`}
+                                  >
+                                    {isUpdating ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <action.icon className="w-3.5 h-3.5" />
+                                    )}
+                                    <span>{action.label}</span>
+                                    {order.status !== 'delivered' && <ArrowRight className="w-3 h-3 ml-0.5" />}
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-charcoal/40">No action</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </motion.div>
         </motion.div>
       </div>
     </div>

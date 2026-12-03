@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { useAuth } from "../auth/AuthContext";
 
 export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -116,7 +116,7 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               <li>The products comply with all applicable food safety and agricultural regulations</li>
               <li>You will not list counterfeit, stolen, or illegally obtained products</li>
             </ul>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               You are responsible for fulfilling orders in a timely manner and maintaining
               communication with buyers throughout the transaction process.
             </p>
@@ -124,18 +124,18 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
 
           {/* Buyer Responsibilities */}
           <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               6. Buyer Responsibilities
             </h3>
             <p className="text-sm text-charcoal/60">
               As a buyer on NegiluAI, you agree to:</p>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-charcoal/60>
+            <ul className="list-disc pl-5 space-y-2 text-sm text-charcoal/60">
               <li>Provide accurate delivery and contact information</li>
               <li>Make timely payments for purchases</li>
               <li>Inspect received products and promptly report any issues</li>
               <li>Not engage in fraudulent purchase activities or abuse of refund policies</li>
             </ul>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               You acknowledge that agricultural products are subject to natural variation and
               that perfect uniformity cannot be guaranteed.
             </p>
@@ -143,7 +143,7 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
 
           {/* Orders */}
           <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               7. Orders
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -151,15 +151,15 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               by the seller. We act as a facilitator and do not guarantee product availability
               or pricing.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               Orders become binding upon seller acceptance and payment confirmation.
               Changes or cancellations may be subject to seller approval and applicable fees.
             </p>
           </div>
 
           {/* Payments */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               8. Payments
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -167,20 +167,20 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               You authorize us to charge your selected payment method for all transactions
               including applicable taxes and fees.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               We do not store your payment details on our servers. Payment information
               is handled directly by our PCI-DSS compliant payment partners.
             </p>
           </div>
 
           {/* Prohibited Activities */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               9. Prohibited Activities
             </h3>
             <p className="text-sm text-charcoal/60">
               You agree not to engage in any of the following prohibited activities:</p>
-            <ul className="list-disc pl-5 space-y-2 text-sm text-charcoal/60>
+            <ul className="list-disc pl-5 space-y-2 text-sm text-charcoal/60">
               <li>Providing false, inaccurate, or misleading information</li>
               <li>Impersonating any person or entity</li>
               <li>Engaging in any unlawful, misleading, malicious, or discriminatory activity</li>
@@ -191,8 +191,8 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
           </div>
 
           {/* Intellectual Property */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               10. Intellectual Property
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -200,15 +200,15 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               videos, and sounds, and the selection and arrangement thereof, are the exclusive
               property of NegiluAI Agritech Private Limited and its licensors.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               You agree not to modify, adapt, translate, or create derivative works based on
               the Service without our express written consent.
             </p>
           </div>
 
           {/* Limitation of Liability */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               11. Limitation of Liability
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -219,7 +219,7 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               WHETHER INCURRED DIRECTLY OR INDIRECTLY, OR ANY LOSS OF USE, DATA,
               GOOD-WILL, OR OTHER INTANGIBLE ASSETS.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               OUR MAXIMUM AGGREGATE LIABILITY ARISING OUT OF OR RELATING TO THESE
               TERMS OR THE SERVICE SHALL NOT EXCEED THE AMOUNT PAID BY YOU, IF ANY,
               FOR USING THE SERVICE DURING THE SIX (6) MONTHS PRIOR TO THE EVENT
@@ -228,8 +228,8 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
           </div>
 
           {/* Termination */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               12. Termination
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -237,15 +237,15 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               without prior notice or liability, for any reason whatsoever, including without
               limitation if you breach these Terms.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               Upon termination, your right to use the Service will immediately cease. If you
               have an outstanding balance with us, you remain liable for any unpaid amounts.
             </p>
           </div>
 
           {/* Changes to Terms */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               13. Changes to Terms
             </h3>
             <p className="text-sm text-charcoal/60">
@@ -254,7 +254,7 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
               prior to any new terms taking effect. What constitutes a material change will be
               determined at our sole discretion.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               By continuing to access or use the Service after any revisions become effective,
               you agree to be bound by the revised terms. If you do not agree to the new
               terms, please discontinue using the Service.
@@ -262,39 +262,39 @@ export default function LegalTermsOfServicePage({ onNavigate }: { onNavigate: (p
           </div>
 
           {/* Contact Information */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               14. Contact Information
             </h3>
             <p className="text-sm text-charcoal/60">
               If you have any questions about these Terms, please contact us at:
             </p>
-            <div className="mt-3 space-y-2>
-              <div className="flex items-center gap-3>
-                <div className="h-3 w-3 rounded-full bg-leaf/20></div>
-                <span className="font-medium text-charcoal/60>legal@negilu.ai</span>
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="h-3 w-3 rounded-full bg-leaf/20"></div>
+                <span className="font-medium text-charcoal/60">legal@negilu.ai</span>
               </div>
-              <div className="flex items-center gap-3>
-                <div className="h-3 w-3 rounded-full bg-forest/20></div>
-                <span className="font-medium text-charcoal/60>+91 80XXXXXXX</span>
+              <div className="flex items-center gap-3">
+                <div className="h-3 w-3 rounded-full bg-forest/20"></div>
+                <span className="font-medium text-charcoal/60">+91 80XXXXXXX</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Disclaimer */}
-        <div className="mt-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30>
-          <h4 className="font-display text-md font-bold text-charcoal mb-2>
+        <div className="mt-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30">
+          <h4 className="font-display text-md font-bold text-charcoal mb-2">
             LEGAL DISCLAIMER
           </h4>
-          <p className="mb-4 text-xs text-charcoal/50>
+          <p className="mb-4 text-xs text-charcoal/50">
             THIS DOCUMENT IS PROVIDED FOR DEMONSTRATION PURPOSES ONLY AND DOES NOT
             CONSTITUTE LEGAL ADVICE. ACTUAL TERMS OF SERVICE SHOULD BE DRAFTED AND
             REVIEWED BY QUALIFIED LEGAL COUNSEL TO ENSURE COMPLIANCE WITH ALL
             APPLICABLE LAWS, REGULATIONS, AND INDUSTRY STANDARDS SPECIFIC TO YOUR
             JURISDICTION AND BUSINESS MODEL.
           </p>
-          <p className="text-xs text-charcoal/50>
+          <p className="text-xs text-charcoal/50">
             USE OF THIS TEMPLATE WITHOUT PROPER LEGAL REVIEW MAY RESULT IN LEGAL
             RISKS AND LIABILITIES. NEGILUAI ASSUMES NO RESPONSIBILITY FOR ANY
             CONSEQUENCES ARISING FROM THE USE OF THIS DOCUMENT IN A PRODUCTION

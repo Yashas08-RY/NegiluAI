@@ -320,7 +320,8 @@ export default function ResourcesCropCalendarPage({ onNavigate }: { onNavigate: 
                       </div>
                     </div>
                   </div>
-                ))}
+                </div>
+              ))}
             </div>
           )}
         </div>

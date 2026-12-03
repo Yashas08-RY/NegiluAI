@@ -22,6 +22,7 @@ from .services import (
     get_farmer_sales_items,
 )
 from .weather import get_karnataka_weather_risks
+from .crop_advisor import SeasonalCropAdvisorService
 
 
 class FarmerDashboardViewSet(viewsets.GenericViewSet):
@@ -81,6 +82,15 @@ class FarmerDashboardViewSet(viewsets.GenericViewSet):
     def weather_alerts(self, request):
         """Karnataka forecast-based risk map; official alert integration pending."""
         return Response(get_karnataka_weather_risks())
+
+    @action(detail=False, methods=["get"], url_path="crop-recommendations")
+    def crop_recommendations(self, request):
+        """Farmer-only crop advisory and seasonal calendar recommendations."""
+        district = request.query_params.get("district")
+        season = request.query_params.get("season")
+        advisor = SeasonalCropAdvisorService.get_instance()
+        data = advisor.recommend(state="Karnataka", district=district, season=season)
+        return Response(data)
 
 
 class ConsumerDashboardViewSet(viewsets.GenericViewSet):

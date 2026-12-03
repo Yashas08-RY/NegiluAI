@@ -176,6 +176,32 @@ def all_crop_predictions():
             ((tomorrow_price - current_price) / current_price) * 100, 2
         ) if current_price else 0.0
 
+        # Build monthly price trend using APMC historical data + ML forecast
+        month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        monthly_stats = commodity_data.groupby("Month")["Modal Price / Kg"].mean().to_dict()
+        p12 = [monthly_stats.get(m) for m in range(1, 13)]
+        s = pd.Series(p12).interpolate(limit_direction="both").fillna(current_price)
+
+        current_month_num = int(latest["Month"]) if "Month" in latest and pd.notna(latest["Month"]) else 11
+        next_month_idx = current_month_num % 12
+
+        historical_prices = []
+        for i, m_name in enumerate(month_names):
+            val = round(float(s.iloc[i]), 2)
+            is_forecast = False
+            if i == next_month_idx and forecast.get(30) is not None:
+                val = round(float(forecast[30]), 2)
+                is_forecast = True
+            elif i == (current_month_num - 1) and forecast.get(1) is not None:
+                val = round(float(forecast[1]), 2)
+                is_forecast = True
+
+            historical_prices.append({
+                "month": m_name,
+                "price": val,
+                "is_forecast": is_forecast,
+            })
+
         results.append({
             "commodity": latest["Commodity"],
             "district": latest["District"],
@@ -190,6 +216,7 @@ def all_crop_predictions():
             },
             "expected_price": tomorrow_price,
             "expected_change_percent": change_percent,
+            "historical_prices": historical_prices,
         })
 
     return {

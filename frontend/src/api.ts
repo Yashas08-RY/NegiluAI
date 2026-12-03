@@ -36,6 +36,10 @@ export type ApiOrder = {
   status: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled"
   total_amount: string
   delivery_address: string
+  courier_name?: string
+  tracking_id?: string
+  shipped_at?: string | null
+  delivered_at?: string | null
   items: ApiOrderItem[]
   created_at: string
   updated_at: string
@@ -120,6 +124,7 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
   createPaymentOrder: (id: number) => request<{ razorpay_order_id: string; amount: number; currency: string; key_id: string; is_demo?: boolean }>(`/orders/${id}/create-payment-order/`, { method: "POST" }),
   verifyPayment: (id: number, data: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => request<{ message: string; order_id: number; order_status: ApiOrder["status"]; payment_status: string }>(`/orders/${id}/verify-payment/`, { method: "POST", body: JSON.stringify(data) }),
   cancelOrder: (id: number) => request<{ message: string; order_status: string }>(`/orders/${id}/cancel/`, { method: "POST" }),
+  advanceOrderStatus: (id: number, status?: string) => request<ApiOrder>(`/orders/${id}/advance-status/`, { method: "POST", body: JSON.stringify(status ? { status } : {}) }),
   transitionFarmerOrder: (id: number, data: { status: "processing" | "shipped" | "delivered"; courier_name?: string; tracking_id?: string }) => request<ApiOrder>(`/farmer/orders/${id}/transition/`, { method: "POST", body: JSON.stringify(data) }),
 
   // Farmer product management
@@ -142,6 +147,13 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
   farmerMarketInsights: () => request<MarketInsightsData>("/dashboard/farmer/market-insights/"),
   farmerMarketInsightCrops: () => request<{ updated_at: string; source_status: "connected" | "not_connected"; items: MarketInsightCrop[] }>("/dashboard/farmer/market-insights/crops/", { cache: "no-store" }),
   farmerWeatherAlerts: () => request<KarnatakaWeatherAlerts>("/dashboard/farmer/weather-alerts/", { cache: "no-store" }),
+  farmerCropRecommendations: (params?: { district?: string; season?: string }) => {
+    const q = new URLSearchParams();
+    if (params?.district) q.set("district", params.district);
+    if (params?.season) q.set("season", params.season);
+    const qs = q.toString();
+    return request<CropRecommendationData>(`/dashboard/farmer/crop-recommendations/${qs ? `?${qs}` : ""}`);
+  },
 
   // Consumer Dashboard
   consumerOverview: () => request<{ total_orders: number; total_spent: string; wishlist_count: number; cart_count: number }>("/dashboard/consumer/overview/"),
@@ -155,3 +167,29 @@ toggleWishlist: (token: string | undefined | null, product_id: number) =>
 
 export type KarnatakaWeatherAlert = { name: string; level: "green" | "yellow" | "orange" | "red"; label: string; reason: string; temperature: number | null; humidity: number | null; wind_kmh: number | null; rain_probability: number | null; rain_mm: number | null; gust_kmh: number | null }
 export type KarnatakaWeatherAlerts = { updated_at: string; source: string; available: boolean; official: boolean; counts?: Partial<Record<KarnatakaWeatherAlert["level"], number>>; districts: KarnatakaWeatherAlert[] }
+
+export type CropRecommendationItem = {
+  crop: string;
+  category: string;
+  expected_yield_tonnes_per_ha: number;
+  historical_popularity_count: number;
+}
+
+export type CropCalendarSeason = {
+  season_code: string;
+  display_name: string;
+  recommended_crops: CropRecommendationItem[];
+}
+
+export type CropRecommendationData = {
+  location: string;
+  selected_district: string;
+  available_districts: string[];
+  current_detected_season: string;
+  active_season: {
+    season_code: string;
+    season_name: string;
+    crops: CropRecommendationItem[];
+  };
+  all_seasons_calendar: Record<string, CropCalendarSeason>;
+}

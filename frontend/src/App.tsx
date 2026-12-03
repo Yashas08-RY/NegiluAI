@@ -51,6 +51,7 @@ const WishlistPage = lazy(() => import("./pages/WishlistPage"))
 const CartPage = lazy(() => import("./pages/CartPage"))
 const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage"))
 const FarmerMarketInsightsPage = lazy(() => import("./pages/FarmerMarketInsightsPage"))
+const FarmerCropRecommendationPage = lazy(() => import("./pages/FarmerCropRecommendationPage"))
 const FarmerSalesAnalyticsPage = lazy(() => import("./pages/FarmerSalesAnalyticsPage"))
 const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage"))
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage"))
@@ -449,7 +450,7 @@ export default function App() {
   // Route verification page
   if (currentPathname === "/routes") return <RouteVerificationPage onNavigate={navigate} />
 
-  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/market-insights": 1, "/farmer/sales-analytics": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/farmer/payments": 1, "/farmer/wallet": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/consumer/payments": 1, "/consumer/wallet": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1, "/marketplace/grains": 1, "/marketplace/vegetables": 1, "/marketplace/fruits": 1, "/marketplace/pulses": 1, "/marketplace/spices": 1, "/marketplace/bulk-orders": 1, "/farmer/list-produce": 1, "/farmer/ai-pricing": 1, "/farmer/payments": 1, "/farmer/logistics": 1, "/farmer/app": 1, "/resources/blog": 1, "/resources/mandi-rates": 1, "/resources/crop-calendar": 1, "/resources/help-center": 1, "/resources/api-docs": 1, "/company/about": 1, "/company/careers": 1, "/company/contact": 1, "/company/press": 1, "/company/partnerships": 1, "/legal/trust-center": 1, "/legal/terms": 1, "/legal/privacy": 1, "/legal/refunds": 1, "/routes": 1}, currentPathname)) return <NotFoundPage />
+  if (currentPathname !== "/unauthorized" && currentPathname !== "/login" && currentPathname !== "/register" && currentPathname !== "/signup" && currentPathname !== "/forgot-password" && currentPathname !== "/" && currentPathname !== "/products" && currentPathname !== "/marketplace-info" && !currentPathname.match(/^\/products\/\d+$/) && !Object.prototype.hasOwnProperty.call({"/farmer/dashboard": 1, "/farmer/market-insights": 1, "/farmer/crop-recommendation": 1, "/farmer/sales-analytics": 1, "/farmer/products": 1, "/farmer/products/new": 1, "/farmer/orders": 1, "/farmer/payments": 1, "/farmer/wallet": 1, "/consumer/dashboard": 1, "/consumer-dashboard": 1, "/consumer/payments": 1, "/consumer/wallet": 1, "/orders": 1, "/wishlist": 1, "/cart": 1, "/profile": 1, "/admin/dashboard": 1, "/admin/users": 1, "/admin/products": 1, "/marketplace/grains": 1, "/marketplace/vegetables": 1, "/marketplace/fruits": 1, "/marketplace/pulses": 1, "/marketplace/spices": 1, "/marketplace/bulk-orders": 1, "/farmer/list-produce": 1, "/farmer/ai-pricing": 1, "/farmer/payments": 1, "/farmer/logistics": 1, "/farmer/app": 1, "/resources/blog": 1, "/resources/mandi-rates": 1, "/resources/crop-calendar": 1, "/resources/help-center": 1, "/resources/api-docs": 1, "/company/about": 1, "/company/careers": 1, "/company/contact": 1, "/company/press": 1, "/company/partnerships": 1, "/legal/trust-center": 1, "/legal/terms": 1, "/legal/privacy": 1, "/legal/refunds": 1, "/routes": 1}, currentPathname)) return <NotFoundPage />
 
   const pageTitle = currentPathname === "/products" ? "Marketplace" :
     currentPathname === "/marketplace/grains" ? "Grains Marketplace" :
@@ -459,6 +460,7 @@ export default function App() {
     currentPathname === "/marketplace/spices" ? "Spices Marketplace" :
     currentPathname === "/marketplace/bulk-orders" ? "Bulk Orders" :
     currentPathname === "/farmer/list-produce" ? "List Your Produce" :
+    currentPathname === "/farmer/crop-recommendation" ? "Seasonal Crop Recommendation" :
     currentPathname === "/farmer/ai-pricing" ? "AI Price Recommendation" :
     currentPathname === "/farmer/payments" ? "Payments & Transactions" :
     currentPathname === "/farmer/logistics" ? "Logistics & Delivery" :
@@ -524,6 +526,7 @@ export default function App() {
   const protectedRoutes: Record<string, { component: React.ReactNode; role?: Role; withLayout?: boolean }> = {
     "/farmer/dashboard": { component: <FarmerDashboardPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/market-insights": { component: <FarmerMarketInsightsPage />, role: "farmer" },
+    "/farmer/crop-recommendation": { component: <FarmerCropRecommendationPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/sales-analytics": { component: <FarmerSalesAnalyticsPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/products": { component: <FarmerProductsPage onNavigate={navigate} />, role: "farmer" },
     "/farmer/products/new": { component: <FarmerProductsPage onNavigate={navigate} />, role: "farmer" },

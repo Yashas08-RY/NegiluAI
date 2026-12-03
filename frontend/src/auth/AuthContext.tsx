@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { configureApiClient, request } from "../api/client"
-import type { AuthResponse, AuthTokens, LoginInput, Profile, RegisterInput, Role, User } from "../types/auth"
-import { navigate } from "../navigation"
+import { configureApiClient, isJwtExpired, request } from "../api/client"
+import { ApiError, type AuthResponse, type AuthTokens, type LoginInput, type Profile, type RegisterInput, type Role, type User } from "../types/auth"
 
 const STORAGE_KEY = "negiluai.auth"
 
@@ -21,8 +20,16 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 function readStoredAuth(): { tokens: AuthTokens; user: User } | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
-    return parsed?.tokens?.access && parsed?.tokens?.refresh && parsed?.user ? parsed : null
+    if (!parsed?.tokens?.access || !parsed?.tokens?.refresh || !parsed?.user) {
+      return null
+    }
+    if (isJwtExpired(parsed.tokens.access) && isJwtExpired(parsed.tokens.refresh, 5)) {
+      localStorage.removeItem(STORAGE_KEY)
+      return null
+    }
+    return parsed
   } catch {
+    localStorage.removeItem(STORAGE_KEY)
     return null
   }
 }
@@ -31,21 +38,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [tokens, setTokens] = useState<AuthTokens | null>(() => readStoredAuth()?.tokens ?? null)
   const tokensRef = useRef<AuthTokens | null>(tokens)
   const [user, setUser] = useState<User | null>(() => readStoredAuth()?.user ?? null)
+  const userRef = useRef<User | null>(user)
+  const profileRefreshRef = useRef<Promise<User> | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
+
   const logout = useCallback(() => {
-  localStorage.removeItem(STORAGE_KEY)
-  tokensRef.current = null
-  setTokens(null)
-  setUser(null)
-}, [])
+    localStorage.removeItem(STORAGE_KEY)
+    tokensRef.current = null
+    setTokens(null)
+    setUser(null)
+  }, [])
 
   const persist = useCallback((nextTokens: AuthTokens, nextUser: User) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ tokens: nextTokens, user: nextUser }))
-  tokensRef.current = nextTokens
-  setTokens(nextTokens)
-  setUser(nextUser)
-}, [])
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ tokens: nextTokens, user: nextUser }))
+    tokensRef.current = nextTokens
+    setTokens(nextTokens)
+    setUser(nextUser)
+  }, [])
 
   const resolveRole = (profile: Partial<Profile>, fallbackRole?: Role | null): Role => {
     if (profile.role && (profile.role === "farmer" || profile.role === "consumer" || profile.role === "admin")) {
@@ -61,34 +74,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const refreshProfile = useCallback(async () => {
-    const profile = await request<Profile>("/profile/")
-    if (!tokens) throw new Error("You are not logged in.")
-    const normalizedUser: User = {
-      ...profile,
-      role: resolveRole(profile, user?.role),
+    if (profileRefreshRef.current) {
+      return profileRefreshRef.current
     }
-    persist(tokens, normalizedUser)
-    return normalizedUser
-  }, [persist, tokens, user?.role])
+    const promise = (async () => {
+      const profile = await request<Profile>("/profile/")
+      const currentTokens = tokensRef.current
+      if (!currentTokens) throw new Error("You are not logged in.")
+      const normalizedUser: User = {
+        ...profile,
+        role: resolveRole(profile, userRef.current?.role),
+      }
+      persist(currentTokens, normalizedUser)
+      return normalizedUser
+    })()
+    profileRefreshRef.current = promise
+    try {
+      return await promise
+    } finally {
+      profileRefreshRef.current = null
+    }
+  }, [persist])
 
   useEffect(() => {
     configureApiClient({
       getAccessToken: () => tokensRef.current?.access ?? null,
+      getRefreshToken: () => tokensRef.current?.refresh ?? null,
+      onTokenRefreshed: (newAccessToken: string) => {
+        if (tokensRef.current) {
+          const nextTokens: AuthTokens = {
+            ...tokensRef.current,
+            access: newAccessToken,
+          }
+          tokensRef.current = nextTokens
+          setTokens(nextTokens)
+          if (userRef.current) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ tokens: nextTokens, user: userRef.current }))
+          }
+        }
+      },
       onUnauthorized: () => {
         logout()
-        const destination = `${window.location.pathname}${window.location.search}`
-        if (window.location.pathname !== "/login") {navigate(`/login?next=${encodeURIComponent(destination)}`)
-      }
-    },
-  })
-}, [logout])
+      },
+    })
+  }, [logout])
 
   useEffect(() => {
     if (!tokens) {
       setIsLoading(false)
       return
     }
-    refreshProfile().catch(logout).finally(() => setIsLoading(false))
+    refreshProfile()
+      .catch((err) => {
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          logout()
+        }
+      })
+      .finally(() => setIsLoading(false))
   }, []) // Restore once; the stored user remains available during hydration.
 
   const login = useCallback(async (input: LoginInput) => {
@@ -117,7 +159,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [login])
 
   const value = useMemo<AuthContextValue>(() => ({
-    user, isAuthenticated: Boolean(user && tokens), role: user?.role ?? null, isLoading, login, register, logout, refreshProfile,
+    user,
+    isAuthenticated: Boolean(user && tokens),
+    role: user?.role ?? null,
+    isLoading,
+    login,
+    register,
+    logout,
+    refreshProfile,
   }), [isLoading, login, logout, refreshProfile, register, tokens, user])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

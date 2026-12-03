@@ -101,7 +101,7 @@ export default function CompanyContactPage({ onNavigate }: { onNavigate: (path: 
         {/* Submit Message */}
         {submitMessage.text && (
           <div className={`mb-6 p-4 rounded-lg ${submitMessage.type === "success" ? "bg-leaf/10 border-leaf/20" : "bg-harvest/10 border-harvest/20"}`}>
-            <p className={`${submitMessage.type === "success" ? "text-leaf-800" : "text-harvest-800"} font-medium text-sm`>
+            <p className={`${submitMessage.type === "success" ? "text-leaf-800" : "text-harvest-800"} font-medium text-sm`}>
               {submitMessage.text}
             </p>
           </div>

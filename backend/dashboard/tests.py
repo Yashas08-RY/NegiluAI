@@ -188,3 +188,26 @@ class MarketInsightsMLIntegrationTests(APITestCase):
         self.assertEqual(response.data["forecast_method"]["name"], "weekly_linear_trend_baseline")
         self.assertIsNotNone(response.data["expected_price"])
         self.assertTrue(response.data["demand_outlook"])
+
+
+class CropRecommendationApiTests(APITestCase):
+    def setUp(self):
+        self.farmer = User.objects.create_user(username="crop-farmer", password="SafePass123!", role="farmer")
+        self.consumer = User.objects.create_user(username="crop-consumer", password="SafePass123!", role="consumer")
+
+    def test_farmer_receives_crop_recommendations_and_calendar(self):
+        self.client.force_authenticate(self.farmer)
+        response = self.client.get("/api/dashboard/farmer/crop-recommendations/?district=Kolar")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("location", response.data)
+        self.assertEqual(response.data["selected_district"], "Kolar")
+        self.assertIn("active_season", response.data)
+        self.assertTrue(len(response.data["active_season"]["crops"]) > 0)
+        self.assertIn("all_seasons_calendar", response.data)
+        self.assertIn("available_districts", response.data)
+
+    def test_consumer_is_forbidden_from_crop_recommendations(self):
+        self.client.force_authenticate(self.consumer)
+        response = self.client.get("/api/dashboard/farmer/crop-recommendations/?district=Kolar")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+

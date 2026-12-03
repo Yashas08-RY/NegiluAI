@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { useAuth } from "../auth/AuthContext";
 
 export default function LegalPrivacyPolicyPage({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -240,22 +240,22 @@ export default function LegalPrivacyPolicyPage({ onNavigate }: { onNavigate: (pa
             <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               7. Data Security
             </h3>
-            <p className="text-sm text-charcoal/60>
+            <p className="text-sm text-charcoal/60">
               We implement reasonable security measures to protect your personal information from
               unauthorized access, disclosure, alteration, or destruction.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               These measures include encryption, secure server environments, access controls,
               and regular security assessments.
             </p>
           </div>
 
           {/* Children's Privacy */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               8. Children's Privacy
             </h3>
-            <p className="text-sm text-charcoal/60>
+            <p className="text-sm text-charcoal/60">
               Our Service is not directed to children under the age of 13. We do not knowingly
               collect personal information from children under 13. If you believe we have
               inadvertently collected such information, please contact us immediately.
@@ -263,70 +263,70 @@ export default function LegalPrivacyPolicyPage({ onNavigate }: { onNavigate: (pa
           </div>
 
           {/* International Transfers */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               9. International Data Transfers
             </h3>
-            <p className="text-sm text-charcoal/60>
+            <p className="text-sm text-charcoal/60">
               Depending on your location, your data may be transferred to, stored at, and processed
               in the United States or other countries where our service providers are located.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               By using our Service, you consent to such transfers.
             </p>
           </div>
 
           {/* Changes to Policy */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               10. Changes to This Privacy Policy
             </h3>
-            <p className="text-sm text-charcoal/60>
+            <p className="text-sm text-charcoal/60">
               We reserve the right to modify this Privacy Policy at any time. If we make material
               changes, we will notify you by updating the date at the top of this policy and, in
               some cases, by providing you with additional notice.
             </p>
-            <p className="mt-2 text-sm text-charcoal/60>
+            <p className="mt-2 text-sm text-charcoal/60">
               Your continued use of the Service after any changes constitutes your acceptance of
               the updated Privacy Policy.
             </p>
           </div>
 
           {/* Contact Information */}
-          <div className="p-5 rounded-xl border border-charcoal/10 bg-white>
-            <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+          <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
+            <h3 className="font-display text-lg font-bold text-charcoal mb-3">
               11. Contact Information
             </h3>
-            <p className="text-sm text-charcoal/60>
+            <p className="text-sm text-charcoal/60">
               If you have any questions about this Privacy Policy or our data practices, please
               contact us at:
             </p>
-            <div className="mt-3 space-y-2>
-              <div className="flex items-center gap-3>
-                <div className="h-3 w-3 rounded-full bg-leaf/20></div>
-                <span className="font-medium text-charcoal/60>privacy@negilu.ai</span>
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="h-3 w-3 rounded-full bg-leaf/20"></div>
+                <span className="font-medium text-charcoal/60">privacy@negilu.ai</span>
               </div>
-              <div className="flex items-center gap-3>
-                <div className="h-3 w-3 rounded-full bg-forest/20></div>
-                <span className="font-medium text-charcoal/60>+91 80XXXXXXX</span>
+              <div className="flex items-center gap-3">
+                <div className="h-3 w-3 rounded-full bg-forest/20"></div>
+                <span className="font-medium text-charcoal/60">+91 80XXXXXXX</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Disclaimer */}
-        <div className="mt-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30>
-          <h4 className="font-display text-md font-bold text-charcoal mb-2>
+        <div className="mt-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30">
+          <h4 className="font-display text-md font-bold text-charcoal mb-2">
             LEGAL DISCLAIMER
           </h4>
-          <p className="mb-4 text-xs text-charcoal/50>
+          <p className="mb-4 text-xs text-charcoal/50">
             THIS DOCUMENT IS PROVIDED FOR DEMONSTRATION PURPOSES ONLY AND DOES NOT
             CONSTITUTE LEGAL ADVICE. ACTUAL PRIVACY POLICY SHOULD BE DRAFTED AND
             REVIEWED BY QUALIFIED LEGAL COUNSEL TO ENSURE COMPLIANCE WITH ALL
             APPLICABLE LAWS, REGULATIONS, AND INDUSTRY STANDARDS SPECIFIC TO YOUR
             JURISDICTION AND BUSINESS MODEL.
           </p>
-          <p className="text-xs text-charcoal/50>
+          <p className="text-xs text-charcoal/50">
             USE OF THIS TEMPLATE WITHOUT PROPER LEGAL REVIEW MAY RESULT IN LEGAL
             RISKS AND LIABILITIES. NEGILUAI ASSUMES NO RESPONSIBILITY FOR ANY
             CONSEQUENCES ARISING FROM THE USE OF THIS DOCUMENT IN A PRODUCTION

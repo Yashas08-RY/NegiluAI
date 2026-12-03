@@ -254,7 +254,7 @@ export default function FarmersAppPage({ onNavigate }: { onNavigate: (path: stri
               <h3 className="font-display text-xl font-bold text-charcoal mb-3">
                 Reduced Post-Harvest Losses
               </h3>
-              <p className="text-sm text-charcoal/60>
+              <p className="text-sm text-charcoal/60">
                 Faster buyer connections mean your produce spends less
                 time in storage and reaches consumers while fresh,
                 reducing waste and spoilage losses.
@@ -267,7 +267,7 @@ export default function FarmersAppPage({ onNavigate }: { onNavigate: (path: stri
               <h3 className="font-display text-xl font-bold text-charcoal mb-3">
                 Improved Farm Planning
               </h3>
-              <p className="text-sm text-charcoal/60>
+              <p className="text-sm text-charcoal/60">
                 Sales data and market insights help you make better
                 decisions about what to plant, when to harvest, and
                 how much to grow for optimal returns.
@@ -275,10 +275,10 @@ export default function FarmersAppPage({ onNavigate }: { onNavigate: (path: stri
             </div>
 
             <div className="p-6 rounded-xl border border-charcoal/10 bg-white">
-              <h3 className="font-display text-xl font-bold text-charcoal mb-3>
+              <h3 className="font-display text-xl font-bold text-charcoal mb-3">
                 Enhanced Buyer Trust
               </h3>
-              <p className="text-sm text-charcoal/60>
+              <p className="text-sm text-charcoal/60">
                 Transparent communication, quality information sharing,
                 and reliable transaction processing build trust with
                 buyers and encourage repeat business.
@@ -286,10 +286,10 @@ export default function FarmersAppPage({ onNavigate }: { onNavigate: (path: stri
             </div>
 
             <div className="p-6 rounded-xl border border-charcoal/10 bg-white">
-              <h3 className="font-display text-xl font-bold text-charcoal mb-3>
+              <h3 className="font-display text-xl font-bold text-charcoal mb-3">
                 Access to Support &amp; Resources
               </h3>
-              <p className="text-sm text-charcoal/60>
+              <p className="text-sm text-charcoal/60">
                 Get help when you need it, access farming resources,
                 and stay informed about updates and improvements
                 to the platform that serve your farming needs.
@@ -300,25 +300,25 @@ export default function FarmersAppPage({ onNavigate }: { onNavigate: (path: stri
 
         {/* Call to Action */}
         <div className="text-center py-12">
-          <h2 className="font-serif text-2xl font-bold text-charcoal sm:text-3xl mb-6>
+          <h2 className="font-serif text-2xl font-bold text-charcoal sm:text-3xl mb-6">
             Start Using the Farmer App Today
           </h2>
-          <p className="text-lg text-charcoal/70 max-w-2xl mx-auto mb-6>
+          <p className="text-lg text-charcoal/70 max-w-2xl mx-auto mb-6">
             Whether you're tech-savvy or new to mobile apps, our Farmer App
             is designed to be simple, practical, and valuable for farmers
             of all experience levels. Take control of your market access
             and farm business with this powerful digital tool.
           </p>
-          <div className="flex flex-col gap-4 sm:flex-row sm:justify-center sm:gap-6>
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-center sm:gap-6">
             <button
               onClick={() => onNavigate("/farmer/list-produce")}
-              className="flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-forest-600 sm:px-8 sm:py-4>
+              className="flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-cream transition-colors hover:bg-forest-600 sm:px-8 sm:py-4"
             >
               List Your Produce <span className="ArrowRight size={16}" />
             </button>
             <button
               onClick={() => onNavigate("/")}
-              className="flex items-center justify-center gap-2 rounded-full border border-forest/30 bg-forest/8 px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-forest/15 sm:px-8 sm:py-4>
+              className="flex items-center justify-center gap-2 rounded-full border border-forest/30 bg-forest/8 px-6 py-3 text-sm font-semibold text-forest transition-colors hover:bg-forest/15 sm:px-8 sm:py-4"
             >
               Explore Marketplace <span className="ArrowRight size={16}" />
             </button>

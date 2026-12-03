@@ -374,7 +374,7 @@ export default function ResourcesMandiRatesPage({ onNavigate }: { onNavigate: (p
                 Prices are quoted per quintal (100 kg) unless otherwise specified. Data sourced from approved agricultural market committees.
               </p>
             </div>
-          }
+          </div>
         )}
       </div>
     </div>

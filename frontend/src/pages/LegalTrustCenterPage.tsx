@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { useAuth } from "../auth/AuthContext";
 
 export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path: string) => void }) {
@@ -58,7 +58,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Secure coding practices and code reviews</li>
                   <li>Intrusion detection and prevention systems</li>
                 </ul>
-              </div>>
+              </div>
             </div>
 
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
@@ -80,7 +80,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Account recovery options with verified identity</li>
                   <li>Security notifications for account changes</li>
                 </ul>
-              </div>>
+              </div>
             </div>
 
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
@@ -102,7 +102,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Secure payment gateway integrations</li>
                   <li>Transaction monitoring for suspicious activity</li>
                 </ul>
-              </div>>
+              </div>
             </div>
 
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
@@ -124,7 +124,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Transparency about our data practices</li>
                   <li>User rights to access, correct, and delete personal information</li>
                 </ul>
-              </div>>
+              </div>
             </div>
           </div>
         </div>
@@ -155,7 +155,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Privacy-preserving techniques in model training</li>
                   <li>Clear communication of AI limitations and uncertainties</li>
                 </ul>
-              </div>>
+              </div>
             </div>
 
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
@@ -176,7 +176,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Users retain full control over their pricing decisions</li>
                   <li>We continuously improve our models based on feedback and results</li>
                 </ul>
-              </div>>
+              </div>
             </div>
           </div>
         </div>
@@ -227,7 +227,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Clear terms of service governing all transactions</li>
                   <li>Support for resolving disagreements professionally</li>
                 </ul>
-              </div>>
+              </div>
             </div>
           </div>
         </div>
@@ -239,7 +239,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
           </h2>
           <div className="space-y-4">
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
-              <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+              <h3 className="font-display text-lg font-bold text-charcoal mb-3">
                 Reporting Suspicious Activity
               </h3>
               <p className="text-sm text-charcoal/60">
@@ -247,7 +247,7 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                 concerning activity you encounter.
               </p>
               <div className="mt-3">
-                <h4 className="font-display text-md font-bold text-charcoal mb-2>
+                <h4 className="font-display text-md font-bold text-charcoal mb-2">
                   How to Report
                 </h4>
                 <ol className="list-decimal pl-5 space-y-2 text-sm text-charcoal/60">
@@ -256,54 +256,54 @@ export default function LegalTrustCenterPage({ onNavigate }: { onNavigate: (path
                   <li>Provide specific details including user IDs, timestamps, and evidence</li>
                   <li>Our team will investigate and take appropriate action</li>
                 </ol>
-              </div>>
+              </div>
             </div>
 
             <div className="p-5 rounded-xl border border-charcoal/10 bg-white">
-              <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+              <h3 className="font-display text-lg font-bold text-charcoal mb-3">
                 Support Resources
               </h3>
-              <p className="text-sm text-charcoal/60>
+              <p className="text-sm text-charcoal/60">
                 We're here to help you have the best possible experience on our platform.
               </p>
-              <div className="mt-3>
-                <h4 className="font-display text-md font-bold text-charcoal mb-2>
+              <div className="mt-3">
+                <h4 className="font-display text-md font-bold text-charcoal mb-2">
                   Available Support Channels
                 </h4>
-                <div className="space-y-2>
-                  <div className="flex items-center gap-3>
-                    <div className="h-3 w-3 rounded-full bg-leaf/20></div>
-                    <span className="font-medium text-charcoal/60>Help Center & FAQ</span>
-                  </div>>
-                  <div className="flex items-center gap-3>
-                    <div className="h-3 w-3 rounded-full bg-forest/20></div>
-                    <span className="font-medium text-charcoal/60>Email Support</span>
-                  </div>>
-                  <div className="flex items-center gap-3>
-                    <div className="h-3 w-3 rounded-full bg-harvest/20></div>
-                    <span className="font-medium text-charcoal/60>In-App Chat Support</span>
-                  </div>>
-                </div>>
-                <p className="mt-2 text-xs text-charcoal/50>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="h-3 w-3 rounded-full bg-leaf/20"></div>
+                    <span className="font-medium text-charcoal/60">Help Center & FAQ</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-3 w-3 rounded-full bg-forest/20"></div>
+                    <span className="font-medium text-charcoal/60">Email Support</span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="h-3 w-3 rounded-full bg-harvest/20"></div>
+                    <span className="font-medium text-charcoal/60">In-App Chat Support</span>
+                  </div>
+                </div>
+                <p className="mt-2 text-xs text-charcoal/50">
                   Available Monday-Friday, 9:00 AM - 6:00 PM IST
                 </p>
-              </div>>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Commitment Statement */}
-        <div className="mb-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30>
-          <h3 className="font-display text-lg font-bold text-charcoal mb-3>
+        <div className="mb-8 p-6 rounded-xl border border-charcoal/10 bg-sand-200/30">
+          <h3 className="font-display text-lg font-bold text-charcoal mb-3">
             Our Trust & Safety Commitment
           </h3>
-          <p className="mb-4 text-sm text-charcoal/60>
+          <p className="mb-4 text-sm text-charcoal/60">
             At NegiluAI, trust is the foundation of everything we do. We are committed to
             maintaining the highest standards of security, privacy, and ethical conduct
             to ensure that our platform remains a safe and reliable place for farmers
             to sell their produce and for buyers to access quality agricultural products.
           </p>
-          <p className="text-sm text-charcoal/60>
+          <p className="text-sm text-charcoal/60">
             We continuously review and improve our practices to address emerging challenges
             and ensure that we live up to the trust placed in us by our farming community,
             buyers, and partners across India.

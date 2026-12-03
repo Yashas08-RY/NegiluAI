@@ -1,0 +1,154 @@
+{
+  "project": "NegiluAI (Team RecursiX, SIH26193)",
+  "dataset": {
+    "source": "Karnataka State Agricultural Marketing Board (KSAMB / Agmarknet)",
+    "total_records": 88081,
+    "unique_commodities": 43,
+    "unique_districts": 29,
+    "date_range": "2022-01-02 to 2026-02-01"
+  },
+  "model_hyperparameters": {
+    "n_estimators": 300,
+    "max_depth": 8,
+    "learning_rate": 0.05,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": 42
+  },
+  "horizon_metrics": [
+    {
+      "horizon_days": 1,
+      "horizon_name": "1-Day Ahead (Tomorrow)",
+      "model_architecture": "XGBoost Regressor (Gradient Boosted Trees)",
+      "r2_score": 0.6856,
+      "r2_percentage": 68.56,
+      "mae_rs_per_kg": 6.3,
+      "rmse_rs_per_kg": 10.43,
+      "mape_percent": 57.08,
+      "accuracy_percent": 42.92,
+      "direction_accuracy_percent": 56.5,
+      "test_samples": 17617
+    },
+    {
+      "horizon_days": 7,
+      "horizon_name": "7-Day Ahead (Next Week)",
+      "model_architecture": "XGBoost Regressor (Gradient Boosted Trees)",
+      "r2_score": 0.7631,
+      "r2_percentage": 76.31,
+      "mae_rs_per_kg": 5.08,
+      "rmse_rs_per_kg": 9.05,
+      "mape_percent": 53.16,
+      "accuracy_percent": 46.84,
+      "direction_accuracy_percent": 55.83,
+      "test_samples": 17617
+    },
+    {
+      "horizon_days": 14,
+      "horizon_name": "14-Day Ahead (Fortnight)",
+      "model_architecture": "XGBoost Regressor (Gradient Boosted Trees)",
+      "r2_score": 0.6742,
+      "r2_percentage": 67.42,
+      "mae_rs_per_kg": 6.14,
+      "rmse_rs_per_kg": 10.61,
+      "mape_percent": 65.84,
+      "accuracy_percent": 34.16,
+      "direction_accuracy_percent": 52.77,
+      "test_samples": 17617
+    },
+    {
+      "horizon_days": 30,
+      "horizon_name": "30-Day Ahead (Next Month)",
+      "model_architecture": "XGBoost Regressor (Gradient Boosted Trees)",
+      "r2_score": 0.6715,
+      "r2_percentage": 67.15,
+      "mae_rs_per_kg": 5.93,
+      "rmse_rs_per_kg": 10.66,
+      "mape_percent": 58.67,
+      "accuracy_percent": 41.33,
+      "direction_accuracy_percent": 54.63,
+      "test_samples": 17617
+    }
+  ],
+  "crop_metrics": [
+    {
+      "commodity": "Tomato",
+      "avg_market_price": 21.65,
+      "mae_rs_per_kg": 9.38,
+      "rmse_rs_per_kg": 13.85,
+      "mape_percent": 110.17,
+      "accuracy_percent": 0.0,
+      "r2_score": 0.4248,
+      "samples": 1179
+    },
+    {
+      "commodity": "Onion",
+      "avg_market_price": 23.54,
+      "mae_rs_per_kg": 4.69,
+      "rmse_rs_per_kg": 6.78,
+      "mape_percent": 78.02,
+      "accuracy_percent": 21.98,
+      "r2_score": 0.6729,
+      "samples": 908
+    },
+    {
+      "commodity": "Potato",
+      "avg_market_price": 23.79,
+      "mae_rs_per_kg": 2.9,
+      "rmse_rs_per_kg": 11.01,
+      "mape_percent": 66.62,
+      "accuracy_percent": 33.38,
+      "r2_score": 0.2359,
+      "samples": 789
+    },
+    {
+      "commodity": "Green Chilli",
+      "avg_market_price": 36.59,
+      "mae_rs_per_kg": 8.32,
+      "rmse_rs_per_kg": 11.18,
+      "mape_percent": 86.05,
+      "accuracy_percent": 13.95,
+      "r2_score": 0.3961,
+      "samples": 982
+    },
+    {
+      "commodity": "Carrot",
+      "avg_market_price": 36.2,
+      "mae_rs_per_kg": 7.34,
+      "rmse_rs_per_kg": 9.7,
+      "mape_percent": 82.94,
+      "accuracy_percent": 17.06,
+      "r2_score": 0.4986,
+      "samples": 857
+    },
+    {
+      "commodity": "Cabbage",
+      "avg_market_price": 17.84,
+      "mae_rs_per_kg": 4.98,
+      "rmse_rs_per_kg": 7.85,
+      "mape_percent": 36.42,
+      "accuracy_percent": 63.58,
+      "r2_score": 0.6297,
+      "samples": 845
+    },
+    {
+      "commodity": "Capsicum",
+      "avg_market_price": 45.56,
+      "mae_rs_per_kg": 8.96,
+      "rmse_rs_per_kg": 11.38,
+      "mape_percent": 22.84,
+      "accuracy_percent": 77.16,
+      "r2_score": 0.2348,
+      "samples": 586
+    },
+    {
+      "commodity": "Garlic",
+      "avg_market_price": 92.42,
+      "mae_rs_per_kg": 22.74,
+      "rmse_rs_per_kg": 35.72,
+      "mape_percent": 52.6,
+      "accuracy_percent": 47.4,
+      "r2_score": 0.7469,
+      "samples": 225
+    }
+  ]
+}

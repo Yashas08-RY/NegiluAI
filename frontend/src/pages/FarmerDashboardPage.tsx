@@ -149,6 +149,7 @@ export default function FarmerDashboardPage({ onNavigate }: { onNavigate: (path:
     { id: "payments", label: "Payments", icon: CreditCard, action: () => onNavigate("/farmer/payments") },
     { id: "wallet", label: "Wallet", icon: WalletCards, action: () => onNavigate("/farmer/wallet") },
     { id: "market-insights", label: "Market Insights", icon: Lightbulb, action: () => onNavigate("/farmer/market-insights") },
+    { id: "crop-recommendation", label: "Crop Recommendation", icon: Sprout, action: () => onNavigate("/farmer/crop-recommendation") },
     { id: "sales-analytics", label: "Sales Analytics", icon: BarChart3, action: () => onNavigate("/farmer/sales-analytics") },
     { id: "profile", label: "Profile", icon: User, action: () => onNavigate("/profile") },
     { id: "settings", label: "Settings", icon: Settings, action: () => onNavigate("/profile") },
